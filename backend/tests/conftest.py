@@ -1,0 +1,172 @@
+"""Shared pytest fixtures: isolated in-memory database and seeded demo data."""
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.core.security import create_access_token, hash_password
+from app.database.session import get_db
+from app.main import app
+from app.models import (
+    Base,
+    Complaint,
+    Facility,
+    MaintenanceRecord,
+    OperationalRecord,
+    User,
+)
+from app.services.prediction_service import build_snapshot
+
+
+def build_session_factory():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    return sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
+
+
+def _seed_facility(db, name: str, with_records: bool = True) -> Facility:
+    facility = Facility(
+        facility_name=name,
+        facility_type="Government Hospital",
+        state="Maharashtra",
+        district="Pune",
+        city="Pune",
+        address="Test Road, Pune",
+        latitude=18.5204,
+        longitude=73.8567,
+        operating_hours="24x7",
+        total_capacity=200,
+    )
+    db.add(facility)
+    db.flush()
+
+    if with_records:
+        today = date.today()
+        for offset in range(40, -1, -1):
+            day = today - timedelta(days=offset)
+            downtime = 6.0 if offset % 11 == 0 else 0.0
+            if offset == 25:
+                downtime = 14.0
+            status = "operational" if downtime == 0 else ("down" if downtime >= 12 else "partial")
+            db.add(
+                OperationalRecord(
+                    facility_id=facility.id,
+                    recorded_at=datetime.combine(day, datetime.min.time()),
+                    operational_status=status,
+                    uptime_hours=24.0 - downtime,
+                    downtime_hours=downtime,
+                    utilization_rate=0.55,
+                    data_source="test",
+                    is_synthetic=True,
+                )
+            )
+        for offset in (30, 15, 4):
+            db.add(
+                MaintenanceRecord(
+                    facility_id=facility.id,
+                    maintenance_date=today - timedelta(days=offset),
+                    maintenance_type="preventive",
+                    downtime_duration=2.0,
+                    maintenance_status="completed",
+                    is_synthetic=True,
+                )
+            )
+        for offset in (20, 10, 2):
+            db.add(
+                Complaint(
+                    facility_id=facility.id,
+                    complaint_date=today - timedelta(days=offset),
+                    complaint_category="cleanliness",
+                    resolution_status="resolved",
+                    resolution_time=12.0,
+                    is_synthetic=True,
+                )
+            )
+    db.commit()
+    db.refresh(facility)
+    return facility
+
+
+@pytest.fixture()
+def session_factory():
+    return build_session_factory()
+
+
+@pytest.fixture()
+def db(session_factory):
+    session = session_factory()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+@pytest.fixture()
+def seeded(db):
+    admin = User(
+        name="Test Admin",
+        email="admin@test.example.com",
+        hashed_password=hash_password("AdminPass123"),
+        role="admin",
+    )
+    citizen = User(
+        name="Test Citizen",
+        email="citizen@test.example.com",
+        hashed_password=hash_password("CitizenPass123"),
+        role="citizen",
+    )
+    db.add_all([admin, citizen])
+    db.commit()
+    db.refresh(admin)
+    db.refresh(citizen)
+
+    facility = _seed_facility(db, "Pune Test General Hospital", with_records=True)
+    empty_facility = _seed_facility(db, "Pune Empty Facility", with_records=False)
+    build_snapshot(db, facility, persist=True)
+
+    return {
+        "admin": admin,
+        "citizen": citizen,
+        "facility": facility,
+        "empty_facility": empty_facility,
+        "admin_token": create_access_token(subject=str(admin.id), role="admin"),
+        "citizen_token": create_access_token(subject=str(citizen.id), role="citizen"),
+    }
+
+
+@pytest.fixture()
+def client(session_factory):
+    def override_get_db():
+        session = session_factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as test_client:
+        yield test_client
+    app.dependency_overrides.clear()
+
+
+def auth_header(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture()
+def admin_headers(seeded):
+    return auth_header(seeded["admin_token"])
+
+
+@pytest.fixture()
+def citizen_headers(seeded):
+    return auth_header(seeded["citizen_token"])

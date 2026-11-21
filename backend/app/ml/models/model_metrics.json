@@ -1,0 +1,147 @@
+{
+  "version": "sevatrack-20261121-1.0",
+  "trained_at": "2026-11-21T18:12:59.228975+00:00",
+  "training": {
+    "rows": 81650,
+    "train_rows": 61637,
+    "test_rows": 16416,
+    "facilities": 520,
+    "train_end": "2026-10-06",
+    "test_start": "2026-10-13",
+    "availability_positive_rate": 0.6335211267605634,
+    "failure_positive_rate": 0.8395590936925903,
+    "split": "chronological (80/20 with 7-day purge)"
+  },
+  "availability": {
+    "selected": "logistic_regression",
+    "selected_metrics": {
+      "roc_auc": 0.6943906005725841,
+      "accuracy": 0.6913986354775828,
+      "precision": 0.741175518134715,
+      "recall": 0.8304608127721336,
+      "f1": 0.7832819986310746,
+      "brier_score": 0.20461519418222174,
+      "positive_rate": 0.6715399610136452
+    },
+    "models": {
+      "logistic_regression": {
+        "roc_auc": 0.6943906005725841,
+        "accuracy": 0.6913986354775828,
+        "precision": 0.741175518134715,
+        "recall": 0.8304608127721336,
+        "f1": 0.7832819986310746,
+        "brier_score": 0.20461519418222174,
+        "positive_rate": 0.6715399610136452
+      },
+      "random_forest": {
+        "roc_auc": 0.6935034244141727,
+        "accuracy": 0.675682261208577,
+        "precision": 0.7611803519061584,
+        "recall": 0.7534470246734397,
+        "f1": 0.7572939460247994,
+        "brier_score": 0.21037012102659866,
+        "positive_rate": 0.6715399610136452
+      },
+      "xgboost": {
+        "roc_auc": 0.6881092217734814,
+        "accuracy": 0.6734283625730995,
+        "precision": 0.7557582874175774,
+        "recall": 0.7589804063860668,
+        "f1": 0.7573659198913781,
+        "brier_score": 0.20909894124706677,
+        "positive_rate": 0.6715399610136452
+      }
+    },
+    "feature_importance": {
+      "facility_type_code": 0.0012148234334151368,
+      "uptime_mean_7d": 0.036047622467684,
+      "uptime_mean_30d": 0.4104123828347845,
+      "downtime_sum_7d": 0.020377246146686758,
+      "downtime_sum_30d": 0.10238882600447817,
+      "downtime_days_30d": 0.0163812126119436,
+      "downtime_days_90d": 0.15783457808430135,
+      "utilization_mean_7d": 0.024934041171627182,
+      "utilization_mean_30d": 0.002149636841720592,
+      "maintenance_count_30d": 0.006308058568610142,
+      "maintenance_downtime_90d": 0.0011543131738427183,
+      "maintenance_completion_ratio_90d": 0.005538960223841253,
+      "days_since_last_maintenance": 0.0056322871353694974,
+      "complaint_count_30d": 0.016724221118650306,
+      "complaint_count_90d": 0.010927911078455308,
+      "avg_resolution_hours_90d": 0.030358419949139747,
+      "open_complaint_ratio_90d": 0.005150886365194743,
+      "days_since_last_complaint": 0.014254585869791506,
+      "record_count_30d": 0.010166263413509319,
+      "days_since_last_record": 0.0020631452948361626,
+      "day_of_week": 0.0010312225358465933,
+      "is_weekend": 0.00962136646613944,
+      "month": 0.10932798921013195
+    }
+  },
+  "failure": {
+    "selected": "logistic_regression",
+    "selected_metrics": {
+      "roc_auc": 0.862602332332657,
+      "accuracy": 0.6407772904483431,
+      "precision": 0.9638743455497382,
+      "recall": 0.5671159029649596,
+      "f1": 0.7140848484848484,
+      "brier_score": 0.23375884248010995,
+      "positive_rate": 0.7909965886939572
+    },
+    "models": {
+      "logistic_regression": {
+        "roc_auc": 0.862602332332657,
+        "accuracy": 0.6407772904483431,
+        "precision": 0.9638743455497382,
+        "recall": 0.5671159029649596,
+        "f1": 0.7140848484848484,
+        "brier_score": 0.23375884248010995,
+        "positive_rate": 0.7909965886939572
+      },
+      "random_forest": {
+        "roc_auc": 0.8549233825501187,
+        "accuracy": 0.8183479532163743,
+        "precision": 0.9108683151236343,
+        "recall": 0.8539083557951482,
+        "f1": 0.8814691151919867,
+        "brier_score": 0.13107860485166314,
+        "positive_rate": 0.7909965886939572
+      },
+      "xgboost": {
+        "roc_auc": 0.8555081772154428,
+        "accuracy": 0.7570662768031189,
+        "precision": 0.936366281889611,
+        "recall": 0.7433962264150943,
+        "f1": 0.8287971151369451,
+        "brier_score": 0.16653877959971722,
+        "positive_rate": 0.7909965886939572
+      }
+    },
+    "feature_importance": {
+      "facility_type_code": 0.006527285330801923,
+      "uptime_mean_7d": 0.10894181847098808,
+      "uptime_mean_30d": 0.39737365073813763,
+      "downtime_sum_7d": 0.08606835566023986,
+      "downtime_sum_30d": 0.02469791524782049,
+      "downtime_days_30d": 0.06780425128126297,
+      "downtime_days_90d": 0.136066099504263,
+      "utilization_mean_7d": 0.020674592724236694,
+      "utilization_mean_30d": 0.013625655535599404,
+      "maintenance_count_30d": 0.003921684896233502,
+      "maintenance_downtime_90d": 0.0015459877397113841,
+      "maintenance_completion_ratio_90d": 0.0006568666782014156,
+      "days_since_last_maintenance": 0.0037548066068998995,
+      "complaint_count_30d": 0.006389036934602561,
+      "complaint_count_90d": 0.010307674017706134,
+      "avg_resolution_hours_90d": 0.017651622925858427,
+      "open_complaint_ratio_90d": 0.0049633119944821075,
+      "days_since_last_complaint": 0.003127341058526894,
+      "record_count_30d": 0.011392385197002074,
+      "days_since_last_record": 0.001393178966007016,
+      "day_of_week": 0.0019028039953391577,
+      "is_weekend": 0.0014579968496484159,
+      "month": 0.06975567764643113
+    }
+  }
+}

@@ -1,0 +1,521 @@
+facility_id,facility_name,facility_type,state,district,city,address,latitude,longitude,operating_hours,total_capacity
+1,Visakhapatnam Railway Passenger Facility,Railway Facility,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Ward 18, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.697348,83.230665,24x7,1094
+2,Vijayawada State Bus Stand,Bus Station,Andhra Pradesh,Krishna,Vijayawada,"Ward 1, Vijayawada, Krishna, Andhra Pradesh",16.500575,80.714665,24x7,223
+3,Guntur Municipal Public Toilet Complex,Public Toilet,Andhra Pradesh,Guntur,Guntur,"Ward 1, Guntur, Guntur, Andhra Pradesh",16.344582,80.461435,06:00-22:00,46
+4,Tirupati Government Higher Secondary School,Government School,Andhra Pradesh,Tirupati,Tirupati,"Sector 22, Tirupati, Tirupati, Andhra Pradesh",13.68773,79.347098,08:00-16:00,717
+5,Itanagar District Government Hospital,Government Hospital,Arunachal Pradesh,Papum Pare,Itanagar,"Ward 35, Itanagar, Papum Pare, Arunachal Pradesh",26.980445,93.607746,24x7,206
+6,Guwahati Jal Jeevan Water Kiosk,Drinking Water Facility,Assam,Kamrup Metropolitan,Guwahati,"Sector 1, Guwahati, Kamrup Metropolitan, Assam",26.168353,91.70449,05:00-23:00,21
+7,Dibrugarh Municipal Parking Complex,Public Parking,Assam,Dibrugarh,Dibrugarh,"Ward 37, Dibrugarh, Dibrugarh, Assam",27.510128,94.822312,24x7,41
+8,Silchar State Bus Stand,Bus Station,Assam,Cachar,Silchar,"Ward 4, Silchar, Cachar, Assam",24.842201,92.827915,24x7,674
+9,Patna Urban Primary Health Centre,Government Clinic,Bihar,Patna,Patna,"Ward 3, Patna, Patna, Bihar",25.567352,85.070976,08:00-20:00,105
+10,Gaya Municipal Parking Complex,Public Parking,Bihar,Gaya,Gaya,"Ward 24, Gaya, Gaya, Bihar",24.748676,85.021561,24x7,119
+11,Bhagalpur Urban Primary Health Centre,Government Clinic,Bihar,Bhagalpur,Bhagalpur,"Ward 28, Bhagalpur, Bhagalpur, Bihar",25.261755,86.975684,08:00-20:00,66
+12,Raipur Jal Jeevan Water Kiosk,Drinking Water Facility,Chhattisgarh,Raipur,Raipur,"Sector 37, Raipur, Raipur, Chhattisgarh",21.236483,81.679757,05:00-23:00,10
+13,Bilaspur Railway Passenger Facility,Railway Facility,Chhattisgarh,Bilaspur,Bilaspur,"Ward 23, Bilaspur, Bilaspur, Chhattisgarh",22.128131,82.102845,24x7,442
+14,New Delhi Urban Primary Health Centre,Government Clinic,Delhi,New Delhi,New Delhi,"Sector 22, New Delhi, New Delhi, Delhi",28.563618,77.18836,08:00-20:00,50
+15,Dwarka Government Higher Secondary School,Government School,Delhi,South West Delhi,Dwarka,"Ward 20, Dwarka, South West Delhi, Delhi",28.60044,77.073863,08:00-16:00,978
+16,Rohini Urban Primary Health Centre,Government Clinic,Delhi,North West Delhi,Rohini,"Ward 15, Rohini, North West Delhi, Delhi",28.813995,77.060618,08:00-20:00,32
+17,Panaji Municipal Parking Complex,Public Parking,Goa,North Goa,Panaji,"Ward 13, Panaji, North Goa, Goa",15.518462,73.857751,24x7,218
+18,Margao District Government Hospital,Government Hospital,Goa,South Goa,Margao,"Ward 20, Margao, South Goa, Goa",15.200787,73.971098,24x7,461
+19,Ahmedabad Municipal Parking Complex,Public Parking,Gujarat,Ahmedabad,Ahmedabad,"Ward 25, Ahmedabad, Ahmedabad, Gujarat",22.998043,72.680319,24x7,171
+20,Surat District Government Hospital,Government Hospital,Gujarat,Surat,Surat,"Ward 8, Surat, Surat, Gujarat",21.166325,72.866686,24x7,710
+21,Vadodara Public Service Centre,Other Public Infrastructure,Gujarat,Vadodara,Vadodara,"Sector 19, Vadodara, Vadodara, Gujarat",22.36731,73.17259,09:00-18:00,170
+22,Rajkot Jal Jeevan Water Kiosk,Drinking Water Facility,Gujarat,Rajkot,Rajkot,"Ward 29, Rajkot, Rajkot, Gujarat",22.28762,70.75985,05:00-23:00,13
+23,Gurugram Government Higher Secondary School,Government School,Haryana,Gurugram,Gurugram,"Ward 3, Gurugram, Gurugram, Haryana",28.424105,76.950709,08:00-16:00,792
+24,Faridabad State Bus Stand,Bus Station,Haryana,Faridabad,Faridabad,"Sector 17, Faridabad, Faridabad, Haryana",28.363516,77.349608,24x7,717
+25,Panipat District Government Hospital,Government Hospital,Haryana,Panipat,Panipat,"Ward 36, Panipat, Panipat, Haryana",29.356991,76.917048,24x7,830
+26,Shimla Municipal Parking Complex,Public Parking,Himachal Pradesh,Shimla,Shimla,"Sector 6, Shimla, Shimla, Himachal Pradesh",31.107101,77.138951,24x7,43
+27,Dharamshala Government Higher Secondary School,Government School,Himachal Pradesh,Kangra,Dharamshala,"Ward 30, Dharamshala, Kangra, Himachal Pradesh",32.215941,76.335192,08:00-16:00,918
+28,Srinagar Municipal Public Toilet Complex,Public Toilet,Jammu and Kashmir,Srinagar,Srinagar,"Ward 26, Srinagar, Srinagar, Jammu and Kashmir",34.100055,74.688854,06:00-22:00,24
+29,Jammu Jal Jeevan Water Kiosk,Drinking Water Facility,Jammu and Kashmir,Jammu,Jammu,"Sector 5, Jammu, Jammu, Jammu and Kashmir",32.737195,74.9295,05:00-23:00,24
+30,Ranchi Railway Passenger Facility,Railway Facility,Jharkhand,Ranchi,Ranchi,"Sector 26, Ranchi, Ranchi, Jharkhand",23.286452,85.290538,24x7,1162
+31,Jamshedpur Jal Jeevan Water Kiosk,Drinking Water Facility,Jharkhand,East Singhbhum,Jamshedpur,"Sector 5, Jamshedpur, East Singhbhum, Jharkhand",22.776359,86.174252,05:00-23:00,8
+32,Dhanbad Urban Primary Health Centre,Government Clinic,Jharkhand,Dhanbad,Dhanbad,"Ward 4, Dhanbad, Dhanbad, Jharkhand",23.806287,86.366332,08:00-20:00,86
+33,Bengaluru Railway Passenger Facility,Railway Facility,Karnataka,Bengaluru Urban,Bengaluru,"Ward 27, Bengaluru, Bengaluru Urban, Karnataka",12.951771,77.596045,24x7,803
+34,Mysuru Community Rain Shelter,Community Shelter,Karnataka,Mysuru,Mysuru,"Sector 22, Mysuru, Mysuru, Karnataka",12.248974,76.530825,24x7,181
+35,Mangaluru Government Higher Secondary School,Government School,Karnataka,Dakshina Kannada,Mangaluru,"Ward 16, Mangaluru, Dakshina Kannada, Karnataka",12.863998,74.88208,08:00-16:00,1264
+36,Hubballi Urban Primary Health Centre,Government Clinic,Karnataka,Dharwad,Hubballi,"Ward 14, Hubballi, Dharwad, Karnataka",15.35831,75.151687,08:00-20:00,38
+37,Thiruvananthapuram Municipal Public Toilet Complex,Public Toilet,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Sector 17, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.599155,76.886932,06:00-22:00,16
+38,Kochi Railway Passenger Facility,Railway Facility,Kerala,Ernakulam,Kochi,"Ward 12, Kochi, Ernakulam, Kerala",9.855062,76.26651,24x7,678
+39,Kozhikode Jal Jeevan Water Kiosk,Drinking Water Facility,Kerala,Kozhikode,Kozhikode,"Sector 35, Kozhikode, Kozhikode, Kerala",11.143387,75.815718,05:00-23:00,24
+40,Bhopal Government Higher Secondary School,Government School,Madhya Pradesh,Bhopal,Bhopal,"Ward 10, Bhopal, Bhopal, Madhya Pradesh",23.27723,77.431508,08:00-16:00,500
+41,Indore Municipal Public Toilet Complex,Public Toilet,Madhya Pradesh,Indore,Indore,"Ward 20, Indore, Indore, Madhya Pradesh",22.697062,75.838107,06:00-22:00,51
+42,Jabalpur Community Rain Shelter,Community Shelter,Madhya Pradesh,Jabalpur,Jabalpur,"Ward 11, Jabalpur, Jabalpur, Madhya Pradesh",23.170441,80.029242,24x7,285
+43,Gwalior District Government Hospital,Government Hospital,Madhya Pradesh,Gwalior,Gwalior,"Ward 12, Gwalior, Gwalior, Madhya Pradesh",26.268383,78.171772,24x7,523
+44,Mumbai Government Higher Secondary School,Government School,Maharashtra,Mumbai City,Mumbai,"Sector 2, Mumbai, Mumbai City, Maharashtra",19.066031,72.906837,08:00-16:00,381
+45,Pune Municipal Public Toilet Complex,Public Toilet,Maharashtra,Pune,Pune,"Ward 27, Pune, Pune, Maharashtra",18.551259,73.840907,06:00-22:00,26
+46,Nagpur Community Rain Shelter,Community Shelter,Maharashtra,Nagpur,Nagpur,"Ward 13, Nagpur, Nagpur, Maharashtra",21.211553,79.100916,24x7,111
+47,Nashik Municipal Public Toilet Complex,Public Toilet,Maharashtra,Nashik,Nashik,"Sector 23, Nashik, Nashik, Maharashtra",20.010016,73.796915,06:00-22:00,17
+48,Aurangabad Community Rain Shelter,Community Shelter,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Sector 12, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.830272,75.259607,24x7,173
+49,Bhubaneswar State Bus Stand,Bus Station,Odisha,Khordha,Bhubaneswar,"Sector 9, Bhubaneswar, Khordha, Odisha",20.282633,85.778822,24x7,278
+50,Cuttack District Government Hospital,Government Hospital,Odisha,Cuttack,Cuttack,"Sector 33, Cuttack, Cuttack, Odisha",20.491092,85.916301,24x7,762
+51,Rourkela Municipal Public Toilet Complex,Public Toilet,Odisha,Sundargarh,Rourkela,"Sector 7, Rourkela, Sundargarh, Odisha",22.338205,84.914765,06:00-22:00,46
+52,Ludhiana Urban Primary Health Centre,Government Clinic,Punjab,Ludhiana,Ludhiana,"Sector 4, Ludhiana, Ludhiana, Punjab",30.903717,75.798681,08:00-20:00,46
+53,Amritsar Government Higher Secondary School,Government School,Punjab,Amritsar,Amritsar,"Ward 33, Amritsar, Amritsar, Punjab",31.624869,74.823591,08:00-16:00,1257
+54,Jalandhar State Bus Stand,Bus Station,Punjab,Jalandhar,Jalandhar,"Sector 30, Jalandhar, Jalandhar, Punjab",31.320479,75.621007,24x7,209
+55,Jaipur State Bus Stand,Bus Station,Rajasthan,Jaipur,Jaipur,"Sector 32, Jaipur, Jaipur, Rajasthan",26.97033,75.836799,24x7,575
+56,Jodhpur Jal Jeevan Water Kiosk,Drinking Water Facility,Rajasthan,Jodhpur,Jodhpur,"Sector 11, Jodhpur, Jodhpur, Rajasthan",26.25028,73.001622,05:00-23:00,38
+57,Udaipur Public Service Centre,Other Public Infrastructure,Rajasthan,Udaipur,Udaipur,"Sector 29, Udaipur, Udaipur, Rajasthan",24.6501,73.660206,09:00-18:00,44
+58,Kota District Government Hospital,Government Hospital,Rajasthan,Kota,Kota,"Ward 1, Kota, Kota, Rajasthan",25.093522,75.882617,24x7,861
+59,Chennai Government Higher Secondary School,Government School,Tamil Nadu,Chennai,Chennai,"Ward 13, Chennai, Chennai, Tamil Nadu",13.165382,80.255583,08:00-16:00,445
+60,Coimbatore Public Service Centre,Other Public Infrastructure,Tamil Nadu,Coimbatore,Coimbatore,"Sector 15, Coimbatore, Coimbatore, Tamil Nadu",11.159848,76.994108,09:00-18:00,83
+61,Madurai Municipal Parking Complex,Public Parking,Tamil Nadu,Madurai,Madurai,"Sector 30, Madurai, Madurai, Tamil Nadu",9.925829,78.134946,24x7,182
+62,Tiruchirappalli Railway Passenger Facility,Railway Facility,Tamil Nadu,Tiruchirappalli,Tiruchirappalli,"Sector 1, Tiruchirappalli, Tiruchirappalli, Tamil Nadu",10.794279,78.673492,24x7,652
+63,Hyderabad Urban Primary Health Centre,Government Clinic,Telangana,Hyderabad,Hyderabad,"Sector 35, Hyderabad, Hyderabad, Telangana",17.417593,78.489535,08:00-20:00,68
+64,Warangal Jal Jeevan Water Kiosk,Drinking Water Facility,Telangana,Warangal,Warangal,"Ward 17, Warangal, Warangal, Telangana",17.97905,79.636744,05:00-23:00,27
+65,Nizamabad Jal Jeevan Water Kiosk,Drinking Water Facility,Telangana,Nizamabad,Nizamabad,"Sector 23, Nizamabad, Nizamabad, Telangana",18.59582,78.056613,05:00-23:00,8
+66,Lucknow Railway Passenger Facility,Railway Facility,Uttar Pradesh,Lucknow,Lucknow,"Sector 16, Lucknow, Lucknow, Uttar Pradesh",26.807896,80.967749,24x7,1041
+67,Kanpur Municipal Parking Complex,Public Parking,Uttar Pradesh,Kanpur Nagar,Kanpur,"Sector 10, Kanpur, Kanpur Nagar, Uttar Pradesh",26.439756,80.274434,24x7,83
+68,Varanasi Municipal Parking Complex,Public Parking,Uttar Pradesh,Varanasi,Varanasi,"Ward 2, Varanasi, Varanasi, Uttar Pradesh",25.362033,83.025988,24x7,247
+69,Agra Government Higher Secondary School,Government School,Uttar Pradesh,Agra,Agra,"Sector 6, Agra, Agra, Uttar Pradesh",27.182065,77.982385,08:00-16:00,1328
+70,Noida Jal Jeevan Water Kiosk,Drinking Water Facility,Uttar Pradesh,Gautam Buddh Nagar,Noida,"Sector 35, Noida, Gautam Buddh Nagar, Uttar Pradesh",28.535771,77.411175,05:00-23:00,8
+71,Dehradun Municipal Parking Complex,Public Parking,Uttarakhand,Dehradun,Dehradun,"Ward 8, Dehradun, Dehradun, Uttarakhand",30.355469,78.041722,24x7,50
+72,Haridwar Railway Passenger Facility,Railway Facility,Uttarakhand,Haridwar,Haridwar,"Ward 37, Haridwar, Haridwar, Uttarakhand",29.813823,78.18143,24x7,1008
+73,Kolkata District Government Hospital,Government Hospital,West Bengal,Kolkata,Kolkata,"Sector 25, Kolkata, Kolkata, West Bengal",22.550819,88.464831,24x7,387
+74,Howrah Government Higher Secondary School,Government School,West Bengal,Howrah,Howrah,"Sector 20, Howrah, Howrah, West Bengal",22.594198,88.202187,08:00-16:00,537
+75,Siliguri Jal Jeevan Water Kiosk,Drinking Water Facility,West Bengal,Darjeeling,Siliguri,"Ward 38, Siliguri, Darjeeling, West Bengal",26.754857,88.350313,05:00-23:00,19
+76,Durgapur Jal Jeevan Water Kiosk,Drinking Water Facility,West Bengal,Paschim Bardhaman,Durgapur,"Ward 30, Durgapur, Paschim Bardhaman, West Bengal",23.451518,87.322227,05:00-23:00,8
+77,Puducherry Urban Primary Health Centre,Government Clinic,Puducherry,Puducherry,Puducherry,"Ward 20, Puducherry, Puducherry, Puducherry",11.980775,79.874867,08:00-20:00,86
+78,Visakhapatnam State Bus Stand,Bus Station,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Ward 13, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.692684,83.255569,24x7,232
+79,Vijayawada Urban Primary Health Centre,Government Clinic,Andhra Pradesh,Krishna,Vijayawada,"Ward 10, Vijayawada, Krishna, Andhra Pradesh",16.489332,80.682031,08:00-20:00,87
+80,Guntur Railway Passenger Facility,Railway Facility,Andhra Pradesh,Guntur,Guntur,"Sector 38, Guntur, Guntur, Andhra Pradesh",16.260753,80.438848,24x7,1065
+81,Tirupati Municipal Public Toilet Complex,Public Toilet,Andhra Pradesh,Tirupati,Tirupati,"Ward 16, Tirupati, Tirupati, Andhra Pradesh",13.533942,79.4028,06:00-22:00,37
+82,Itanagar Municipal Public Toilet Complex,Public Toilet,Arunachal Pradesh,Papum Pare,Itanagar,"Sector 13, Itanagar, Papum Pare, Arunachal Pradesh",27.061884,93.627132,06:00-22:00,37
+83,Guwahati Municipal Public Toilet Complex,Public Toilet,Assam,Kamrup Metropolitan,Guwahati,"Sector 33, Guwahati, Kamrup Metropolitan, Assam",26.188325,91.767635,06:00-22:00,26
+84,Dibrugarh State Bus Stand,Bus Station,Assam,Dibrugarh,Dibrugarh,"Ward 25, Dibrugarh, Dibrugarh, Assam",27.492488,94.856121,24x7,798
+85,Silchar Jal Jeevan Water Kiosk,Drinking Water Facility,Assam,Cachar,Silchar,"Sector 1, Silchar, Cachar, Assam",24.838626,92.798913,05:00-23:00,15
+86,Patna Jal Jeevan Water Kiosk,Drinking Water Facility,Bihar,Patna,Patna,"Ward 12, Patna, Patna, Bihar",25.545862,85.158076,05:00-23:00,9
+87,Gaya Public Service Centre,Other Public Infrastructure,Bihar,Gaya,Gaya,"Sector 35, Gaya, Gaya, Bihar",24.805705,85.059556,09:00-18:00,46
+88,Bhagalpur Railway Passenger Facility,Railway Facility,Bihar,Bhagalpur,Bhagalpur,"Ward 32, Bhagalpur, Bhagalpur, Bihar",25.224125,86.921285,24x7,897
+89,Raipur Community Rain Shelter,Community Shelter,Chhattisgarh,Raipur,Raipur,"Sector 17, Raipur, Raipur, Chhattisgarh",21.221878,81.684783,24x7,213
+90,Bilaspur Railway Passenger Facility 2,Railway Facility,Chhattisgarh,Bilaspur,Bilaspur,"Sector 10, Bilaspur, Bilaspur, Chhattisgarh",22.106626,82.164285,24x7,952
+91,New Delhi Government Higher Secondary School,Government School,Delhi,New Delhi,New Delhi,"Sector 21, New Delhi, New Delhi, Delhi",28.601675,77.157149,08:00-16:00,1099
+92,Dwarka Municipal Public Toilet Complex,Public Toilet,Delhi,South West Delhi,Dwarka,"Sector 14, Dwarka, South West Delhi, Delhi",28.547612,77.066264,06:00-22:00,21
+93,Rohini Public Service Centre,Other Public Infrastructure,Delhi,North West Delhi,Rohini,"Ward 29, Rohini, North West Delhi, Delhi",28.738525,76.962115,09:00-18:00,42
+94,Panaji Government Higher Secondary School,Government School,Goa,North Goa,Panaji,"Ward 26, Panaji, North Goa, Goa",15.493677,73.829475,08:00-16:00,441
+95,Margao Public Service Centre,Other Public Infrastructure,Goa,South Goa,Margao,"Ward 6, Margao, South Goa, Goa",15.314255,74.007489,09:00-18:00,153
+96,Ahmedabad Municipal Public Toilet Complex,Public Toilet,Gujarat,Ahmedabad,Ahmedabad,"Sector 19, Ahmedabad, Ahmedabad, Gujarat",22.997233,72.602802,06:00-22:00,56
+97,Surat Government Higher Secondary School,Government School,Gujarat,Surat,Surat,"Ward 2, Surat, Surat, Gujarat",21.158743,72.76327,08:00-16:00,987
+98,Vadodara State Bus Stand,Bus Station,Gujarat,Vadodara,Vadodara,"Sector 30, Vadodara, Vadodara, Gujarat",22.255486,73.095334,24x7,534
+99,Rajkot Community Rain Shelter,Community Shelter,Gujarat,Rajkot,Rajkot,"Ward 35, Rajkot, Rajkot, Gujarat",22.322686,70.742778,24x7,117
+100,Gurugram Municipal Parking Complex,Public Parking,Haryana,Gurugram,Gurugram,"Ward 19, Gurugram, Gurugram, Haryana",28.475941,77.054183,24x7,343
+101,Faridabad Municipal Public Toilet Complex,Public Toilet,Haryana,Faridabad,Faridabad,"Sector 6, Faridabad, Faridabad, Haryana",28.35364,77.276106,06:00-22:00,39
+102,Panipat State Bus Stand,Bus Station,Haryana,Panipat,Panipat,"Sector 32, Panipat, Panipat, Haryana",29.361625,76.93316,24x7,341
+103,Shimla Public Service Centre,Other Public Infrastructure,Himachal Pradesh,Shimla,Shimla,"Ward 30, Shimla, Shimla, Himachal Pradesh",31.07269,77.054073,09:00-18:00,179
+104,Dharamshala Railway Passenger Facility,Railway Facility,Himachal Pradesh,Kangra,Dharamshala,"Ward 36, Dharamshala, Kangra, Himachal Pradesh",32.277075,76.341894,24x7,300
+105,Srinagar Municipal Parking Complex,Public Parking,Jammu and Kashmir,Srinagar,Srinagar,"Ward 23, Srinagar, Srinagar, Jammu and Kashmir",34.05897,74.746775,24x7,331
+106,Jammu Community Rain Shelter,Community Shelter,Jammu and Kashmir,Jammu,Jammu,"Sector 18, Jammu, Jammu, Jammu and Kashmir",32.727796,74.882674,24x7,104
+107,Ranchi Railway Passenger Facility 2,Railway Facility,Jharkhand,Ranchi,Ranchi,"Sector 19, Ranchi, Ranchi, Jharkhand",23.347159,85.291053,24x7,603
+108,Jamshedpur Jal Jeevan Water Kiosk 2,Drinking Water Facility,Jharkhand,East Singhbhum,Jamshedpur,"Sector 38, Jamshedpur, East Singhbhum, Jharkhand",22.818189,86.170257,05:00-23:00,18
+109,Dhanbad State Bus Stand,Bus Station,Jharkhand,Dhanbad,Dhanbad,"Sector 27, Dhanbad, Dhanbad, Jharkhand",23.83151,86.410278,24x7,372
+110,Bengaluru Public Service Centre,Other Public Infrastructure,Karnataka,Bengaluru Urban,Bengaluru,"Sector 36, Bengaluru, Bengaluru Urban, Karnataka",13.040763,77.659821,09:00-18:00,171
+111,Mysuru Railway Passenger Facility,Railway Facility,Karnataka,Mysuru,Mysuru,"Ward 13, Mysuru, Mysuru, Karnataka",12.285989,76.693113,24x7,741
+112,Mangaluru Urban Primary Health Centre,Government Clinic,Karnataka,Dakshina Kannada,Mangaluru,"Ward 10, Mangaluru, Dakshina Kannada, Karnataka",12.913054,74.946158,08:00-20:00,105
+113,Hubballi Public Service Centre,Other Public Infrastructure,Karnataka,Dharwad,Hubballi,"Sector 32, Hubballi, Dharwad, Karnataka",15.293797,75.094236,09:00-18:00,194
+114,Thiruvananthapuram Government Higher Secondary School,Government School,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Ward 35, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.558023,76.9253,08:00-16:00,966
+115,Kochi District Government Hospital,Government Hospital,Kerala,Ernakulam,Kochi,"Sector 27, Kochi, Ernakulam, Kerala",9.90082,76.285478,24x7,740
+116,Kozhikode Urban Primary Health Centre,Government Clinic,Kerala,Kozhikode,Kozhikode,"Sector 18, Kozhikode, Kozhikode, Kerala",11.224577,75.755166,08:00-20:00,31
+117,Bhopal State Bus Stand,Bus Station,Madhya Pradesh,Bhopal,Bhopal,"Sector 4, Bhopal, Bhopal, Madhya Pradesh",23.293291,77.328091,24x7,197
+118,Indore Municipal Public Toilet Complex 2,Public Toilet,Madhya Pradesh,Indore,Indore,"Ward 19, Indore, Indore, Madhya Pradesh",22.749205,75.979684,06:00-22:00,55
+119,Jabalpur Urban Primary Health Centre,Government Clinic,Madhya Pradesh,Jabalpur,Jabalpur,"Ward 5, Jabalpur, Jabalpur, Madhya Pradesh",23.196208,79.953447,08:00-20:00,116
+120,Gwalior Urban Primary Health Centre,Government Clinic,Madhya Pradesh,Gwalior,Gwalior,"Sector 39, Gwalior, Gwalior, Madhya Pradesh",26.250784,78.268883,08:00-20:00,114
+121,Mumbai Community Rain Shelter,Community Shelter,Maharashtra,Mumbai City,Mumbai,"Sector 28, Mumbai, Mumbai City, Maharashtra",18.998006,72.91649,24x7,65
+122,Pune Municipal Parking Complex,Public Parking,Maharashtra,Pune,Pune,"Ward 38, Pune, Pune, Maharashtra",18.452236,73.89401,24x7,263
+123,Nagpur Government Higher Secondary School,Government School,Maharashtra,Nagpur,Nagpur,"Sector 4, Nagpur, Nagpur, Maharashtra",21.212113,79.143372,08:00-16:00,1279
+124,Nashik Public Service Centre,Other Public Infrastructure,Maharashtra,Nashik,Nashik,"Sector 12, Nashik, Nashik, Maharashtra",19.948604,73.804938,09:00-18:00,148
+125,Aurangabad Municipal Public Toilet Complex,Public Toilet,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Ward 3, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.903319,75.335088,06:00-22:00,59
+126,Bhubaneswar Jal Jeevan Water Kiosk,Drinking Water Facility,Odisha,Khordha,Bhubaneswar,"Ward 26, Bhubaneswar, Khordha, Odisha",20.269971,85.85576,05:00-23:00,18
+127,Cuttack State Bus Stand,Bus Station,Odisha,Cuttack,Cuttack,"Sector 31, Cuttack, Cuttack, Odisha",20.519242,85.944556,24x7,705
+128,Rourkela Jal Jeevan Water Kiosk,Drinking Water Facility,Odisha,Sundargarh,Rourkela,"Sector 36, Rourkela, Sundargarh, Odisha",22.250977,84.871174,05:00-23:00,27
+129,Ludhiana District Government Hospital,Government Hospital,Punjab,Ludhiana,Ludhiana,"Sector 39, Ludhiana, Ludhiana, Punjab",30.888808,75.815495,24x7,251
+130,Amritsar Government Higher Secondary School 2,Government School,Punjab,Amritsar,Amritsar,"Sector 24, Amritsar, Amritsar, Punjab",31.577871,74.922738,08:00-16:00,1306
+131,Jalandhar District Government Hospital,Government Hospital,Punjab,Jalandhar,Jalandhar,"Ward 17, Jalandhar, Jalandhar, Punjab",31.39424,75.562405,24x7,886
+132,Jaipur Municipal Parking Complex,Public Parking,Rajasthan,Jaipur,Jaipur,"Ward 24, Jaipur, Jaipur, Rajasthan",26.907261,75.890782,24x7,318
+133,Jodhpur Urban Primary Health Centre,Government Clinic,Rajasthan,Jodhpur,Jodhpur,"Sector 8, Jodhpur, Jodhpur, Rajasthan",26.283385,73.026112,08:00-20:00,62
+134,Udaipur Municipal Parking Complex,Public Parking,Rajasthan,Udaipur,Udaipur,"Ward 16, Udaipur, Udaipur, Rajasthan",24.584796,73.610781,24x7,121
+135,Kota Community Rain Shelter,Community Shelter,Rajasthan,Kota,Kota,"Ward 6, Kota, Kota, Rajasthan",25.239149,75.869956,24x7,123
+136,Chennai Public Service Centre,Other Public Infrastructure,Tamil Nadu,Chennai,Chennai,"Sector 23, Chennai, Chennai, Tamil Nadu",13.090743,80.242967,09:00-18:00,83
+137,Coimbatore Public Service Centre 2,Other Public Infrastructure,Tamil Nadu,Coimbatore,Coimbatore,"Sector 16, Coimbatore, Coimbatore, Tamil Nadu",11.048839,76.902633,09:00-18:00,152
+138,Madurai State Bus Stand,Bus Station,Tamil Nadu,Madurai,Madurai,"Sector 36, Madurai, Madurai, Tamil Nadu",9.830376,78.117859,24x7,222
+139,Tiruchirappalli Municipal Parking Complex,Public Parking,Tamil Nadu,Tiruchirappalli,Tiruchirappalli,"Ward 4, Tiruchirappalli, Tiruchirappalli, Tamil Nadu",10.799963,78.672531,24x7,125
+140,Hyderabad Government Higher Secondary School,Government School,Telangana,Hyderabad,Hyderabad,"Sector 28, Hyderabad, Hyderabad, Telangana",17.377333,78.390639,08:00-16:00,762
+141,Warangal Jal Jeevan Water Kiosk 2,Drinking Water Facility,Telangana,Warangal,Warangal,"Ward 11, Warangal, Warangal, Telangana",18.002615,79.518169,05:00-23:00,13
+142,Nizamabad Municipal Public Toilet Complex,Public Toilet,Telangana,Nizamabad,Nizamabad,"Sector 25, Nizamabad, Nizamabad, Telangana",18.733873,78.08345,06:00-22:00,32
+143,Lucknow District Government Hospital,Government Hospital,Uttar Pradesh,Lucknow,Lucknow,"Ward 36, Lucknow, Lucknow, Uttar Pradesh",26.830254,80.884284,24x7,861
+144,Kanpur Public Service Centre,Other Public Infrastructure,Uttar Pradesh,Kanpur Nagar,Kanpur,"Ward 39, Kanpur, Kanpur Nagar, Uttar Pradesh",26.456197,80.295154,09:00-18:00,200
+145,Varanasi Community Rain Shelter,Community Shelter,Uttar Pradesh,Varanasi,Varanasi,"Ward 23, Varanasi, Varanasi, Uttar Pradesh",25.318731,82.964003,24x7,158
+146,Agra State Bus Stand,Bus Station,Uttar Pradesh,Agra,Agra,"Sector 7, Agra, Agra, Uttar Pradesh",27.077062,78.023658,24x7,246
+147,Noida Municipal Parking Complex,Public Parking,Uttar Pradesh,Gautam Buddh Nagar,Noida,"Sector 39, Noida, Gautam Buddh Nagar, Uttar Pradesh",28.577924,77.346675,24x7,174
+148,Dehradun Railway Passenger Facility,Railway Facility,Uttarakhand,Dehradun,Dehradun,"Ward 6, Dehradun, Dehradun, Uttarakhand",30.336864,78.046638,24x7,405
+149,Haridwar Railway Passenger Facility 2,Railway Facility,Uttarakhand,Haridwar,Haridwar,"Ward 11, Haridwar, Haridwar, Uttarakhand",29.931644,78.225315,24x7,360
+150,Kolkata State Bus Stand,Bus Station,West Bengal,Kolkata,Kolkata,"Ward 4, Kolkata, Kolkata, West Bengal",22.570684,88.367437,24x7,116
+151,Howrah State Bus Stand,Bus Station,West Bengal,Howrah,Howrah,"Ward 2, Howrah, Howrah, West Bengal",22.597895,88.297883,24x7,213
+152,Siliguri Municipal Parking Complex,Public Parking,West Bengal,Darjeeling,Siliguri,"Ward 39, Siliguri, Darjeeling, West Bengal",26.775603,88.340406,24x7,75
+153,Durgapur Municipal Parking Complex,Public Parking,West Bengal,Paschim Bardhaman,Durgapur,"Sector 20, Durgapur, Paschim Bardhaman, West Bengal",23.520773,87.30273,24x7,199
+154,Puducherry Public Service Centre,Other Public Infrastructure,Puducherry,Puducherry,Puducherry,"Sector 10, Puducherry, Puducherry, Puducherry",11.936237,79.860929,09:00-18:00,173
+155,Visakhapatnam Jal Jeevan Water Kiosk,Drinking Water Facility,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Sector 25, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.616277,83.235981,05:00-23:00,23
+156,Vijayawada Urban Primary Health Centre 2,Government Clinic,Andhra Pradesh,Krishna,Vijayawada,"Sector 24, Vijayawada, Krishna, Andhra Pradesh",16.587123,80.701613,08:00-20:00,42
+157,Guntur Municipal Public Toilet Complex 2,Public Toilet,Andhra Pradesh,Guntur,Guntur,"Ward 1, Guntur, Guntur, Andhra Pradesh",16.312781,80.456751,06:00-22:00,59
+158,Tirupati Jal Jeevan Water Kiosk,Drinking Water Facility,Andhra Pradesh,Tirupati,Tirupati,"Ward 33, Tirupati, Tirupati, Andhra Pradesh",13.56127,79.373057,05:00-23:00,16
+159,Itanagar Public Service Centre,Other Public Infrastructure,Arunachal Pradesh,Papum Pare,Itanagar,"Sector 31, Itanagar, Papum Pare, Arunachal Pradesh",27.123688,93.581233,09:00-18:00,85
+160,Guwahati Government Higher Secondary School,Government School,Assam,Kamrup Metropolitan,Guwahati,"Sector 5, Guwahati, Kamrup Metropolitan, Assam",26.251357,91.658003,08:00-16:00,689
+161,Dibrugarh Public Service Centre,Other Public Infrastructure,Assam,Dibrugarh,Dibrugarh,"Sector 6, Dibrugarh, Dibrugarh, Assam",27.452395,94.923691,09:00-18:00,100
+162,Silchar Urban Primary Health Centre,Government Clinic,Assam,Cachar,Silchar,"Ward 15, Silchar, Cachar, Assam",24.787729,92.784597,08:00-20:00,88
+163,Patna State Bus Stand,Bus Station,Bihar,Patna,Patna,"Sector 35, Patna, Patna, Bihar",25.680633,85.188331,24x7,149
+164,Gaya Jal Jeevan Water Kiosk,Drinking Water Facility,Bihar,Gaya,Gaya,"Ward 31, Gaya, Gaya, Bihar",24.794113,84.990553,05:00-23:00,38
+165,Bhagalpur Municipal Parking Complex,Public Parking,Bihar,Bhagalpur,Bhagalpur,"Ward 30, Bhagalpur, Bhagalpur, Bihar",25.225012,87.050683,24x7,134
+166,Raipur Municipal Parking Complex,Public Parking,Chhattisgarh,Raipur,Raipur,"Ward 12, Raipur, Raipur, Chhattisgarh",21.229271,81.669779,24x7,203
+167,Bilaspur Municipal Parking Complex,Public Parking,Chhattisgarh,Bilaspur,Bilaspur,"Ward 18, Bilaspur, Bilaspur, Chhattisgarh",22.181744,82.094518,24x7,264
+168,New Delhi Government Higher Secondary School 2,Government School,Delhi,New Delhi,New Delhi,"Sector 22, New Delhi, New Delhi, Delhi",28.607407,77.154248,08:00-16:00,1396
+169,Dwarka Government Higher Secondary School 2,Government School,Delhi,South West Delhi,Dwarka,"Sector 21, Dwarka, South West Delhi, Delhi",28.642478,77.059361,08:00-16:00,799
+170,Rohini Community Rain Shelter,Community Shelter,Delhi,North West Delhi,Rohini,"Sector 6, Rohini, North West Delhi, Delhi",28.639863,77.012246,24x7,134
+171,Panaji District Government Hospital,Government Hospital,Goa,North Goa,Panaji,"Sector 37, Panaji, North Goa, Goa",15.490544,73.840123,24x7,194
+172,Margao Government Higher Secondary School,Government School,Goa,South Goa,Margao,"Sector 37, Margao, South Goa, Goa",15.263264,73.984413,08:00-16:00,434
+173,Ahmedabad Public Service Centre,Other Public Infrastructure,Gujarat,Ahmedabad,Ahmedabad,"Ward 23, Ahmedabad, Ahmedabad, Gujarat",23.024286,72.614633,09:00-18:00,105
+174,Surat Municipal Public Toilet Complex,Public Toilet,Gujarat,Surat,Surat,"Ward 27, Surat, Surat, Gujarat",21.200096,72.873069,06:00-22:00,15
+175,Vadodara District Government Hospital,Government Hospital,Gujarat,Vadodara,Vadodara,"Sector 13, Vadodara, Vadodara, Gujarat",22.337521,73.219924,24x7,770
+176,Rajkot Public Service Centre,Other Public Infrastructure,Gujarat,Rajkot,Rajkot,"Ward 21, Rajkot, Rajkot, Gujarat",22.322558,70.82824,09:00-18:00,43
+177,Gurugram Public Service Centre,Other Public Infrastructure,Haryana,Gurugram,Gurugram,"Ward 13, Gurugram, Gurugram, Haryana",28.499053,76.959218,09:00-18:00,34
+178,Faridabad Public Service Centre,Other Public Infrastructure,Haryana,Faridabad,Faridabad,"Sector 5, Faridabad, Faridabad, Haryana",28.380031,77.328208,09:00-18:00,180
+179,Panipat Community Rain Shelter,Community Shelter,Haryana,Panipat,Panipat,"Ward 7, Panipat, Panipat, Haryana",29.328037,76.993003,24x7,89
+180,Shimla Urban Primary Health Centre,Government Clinic,Himachal Pradesh,Shimla,Shimla,"Sector 34, Shimla, Shimla, Himachal Pradesh",31.135334,77.156715,08:00-20:00,88
+181,Dharamshala Urban Primary Health Centre,Government Clinic,Himachal Pradesh,Kangra,Dharamshala,"Sector 1, Dharamshala, Kangra, Himachal Pradesh",32.251842,76.404801,08:00-20:00,69
+182,Srinagar Community Rain Shelter,Community Shelter,Jammu and Kashmir,Srinagar,Srinagar,"Ward 25, Srinagar, Srinagar, Jammu and Kashmir",33.993345,74.809303,24x7,112
+183,Jammu Jal Jeevan Water Kiosk 2,Drinking Water Facility,Jammu and Kashmir,Jammu,Jammu,"Ward 37, Jammu, Jammu, Jammu and Kashmir",32.629579,74.845011,05:00-23:00,26
+184,Ranchi Municipal Parking Complex,Public Parking,Jharkhand,Ranchi,Ranchi,"Sector 8, Ranchi, Ranchi, Jharkhand",23.392309,85.336732,24x7,232
+185,Jamshedpur Municipal Parking Complex,Public Parking,Jharkhand,East Singhbhum,Jamshedpur,"Ward 23, Jamshedpur, East Singhbhum, Jharkhand",22.76948,86.225842,24x7,367
+186,Dhanbad Community Rain Shelter,Community Shelter,Jharkhand,Dhanbad,Dhanbad,"Sector 37, Dhanbad, Dhanbad, Jharkhand",23.781422,86.364422,24x7,227
+187,Bengaluru Community Rain Shelter,Community Shelter,Karnataka,Bengaluru Urban,Bengaluru,"Sector 9, Bengaluru, Bengaluru Urban, Karnataka",12.925825,77.63358,24x7,293
+188,Mysuru Municipal Public Toilet Complex,Public Toilet,Karnataka,Mysuru,Mysuru,"Ward 26, Mysuru, Mysuru, Karnataka",12.36799,76.637902,06:00-22:00,20
+189,Mangaluru Municipal Parking Complex,Public Parking,Karnataka,Dakshina Kannada,Mangaluru,"Sector 12, Mangaluru, Dakshina Kannada, Karnataka",12.897015,74.774871,24x7,396
+190,Hubballi Municipal Public Toilet Complex,Public Toilet,Karnataka,Dharwad,Hubballi,"Ward 14, Hubballi, Dharwad, Karnataka",15.284762,75.094572,06:00-22:00,47
+191,Thiruvananthapuram Municipal Parking Complex,Public Parking,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Sector 18, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.495278,76.92441,24x7,359
+192,Kochi Community Rain Shelter,Community Shelter,Kerala,Ernakulam,Kochi,"Sector 17, Kochi, Ernakulam, Kerala",9.967044,76.256687,24x7,117
+193,Kozhikode Railway Passenger Facility,Railway Facility,Kerala,Kozhikode,Kozhikode,"Sector 1, Kozhikode, Kozhikode, Kerala",11.329679,75.80239,24x7,164
+194,Bhopal Community Rain Shelter,Community Shelter,Madhya Pradesh,Bhopal,Bhopal,"Sector 10, Bhopal, Bhopal, Madhya Pradesh",23.268827,77.378075,24x7,264
+195,Indore State Bus Stand,Bus Station,Madhya Pradesh,Indore,Indore,"Ward 22, Indore, Indore, Madhya Pradesh",22.73724,75.871373,24x7,635
+196,Jabalpur State Bus Stand,Bus Station,Madhya Pradesh,Jabalpur,Jabalpur,"Ward 6, Jabalpur, Jabalpur, Madhya Pradesh",23.192833,79.923184,24x7,164
+197,Gwalior Government Higher Secondary School,Government School,Madhya Pradesh,Gwalior,Gwalior,"Sector 37, Gwalior, Gwalior, Madhya Pradesh",26.247946,78.182341,08:00-16:00,1374
+198,Mumbai State Bus Stand,Bus Station,Maharashtra,Mumbai City,Mumbai,"Sector 34, Mumbai, Mumbai City, Maharashtra",19.076661,72.842151,24x7,782
+199,Pune Community Rain Shelter,Community Shelter,Maharashtra,Pune,Pune,"Ward 27, Pune, Pune, Maharashtra",18.498886,73.915571,24x7,147
+200,Nagpur Municipal Parking Complex,Public Parking,Maharashtra,Nagpur,Nagpur,"Sector 4, Nagpur, Nagpur, Maharashtra",21.190645,79.043484,24x7,174
+201,Nashik District Government Hospital,Government Hospital,Maharashtra,Nashik,Nashik,"Ward 10, Nashik, Nashik, Maharashtra",20.02722,73.812207,24x7,785
+202,Aurangabad Railway Passenger Facility,Railway Facility,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Ward 33, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.89269,75.36954,24x7,1102
+203,Bhubaneswar Community Rain Shelter,Community Shelter,Odisha,Khordha,Bhubaneswar,"Ward 10, Bhubaneswar, Khordha, Odisha",20.288321,85.867905,24x7,183
+204,Cuttack Community Rain Shelter,Community Shelter,Odisha,Cuttack,Cuttack,"Sector 24, Cuttack, Cuttack, Odisha",20.45073,85.885542,24x7,118
+205,Rourkela Public Service Centre,Other Public Infrastructure,Odisha,Sundargarh,Rourkela,"Sector 31, Rourkela, Sundargarh, Odisha",22.208485,84.86073,09:00-18:00,14
+206,Ludhiana Railway Passenger Facility,Railway Facility,Punjab,Ludhiana,Ludhiana,"Ward 20, Ludhiana, Ludhiana, Punjab",30.90978,75.885623,24x7,653
+207,Amritsar Municipal Parking Complex,Public Parking,Punjab,Amritsar,Amritsar,"Ward 24, Amritsar, Amritsar, Punjab",31.703457,74.88385,24x7,74
+208,Jalandhar Urban Primary Health Centre,Government Clinic,Punjab,Jalandhar,Jalandhar,"Sector 34, Jalandhar, Jalandhar, Punjab",31.278872,75.540283,08:00-20:00,95
+209,Jaipur Jal Jeevan Water Kiosk,Drinking Water Facility,Rajasthan,Jaipur,Jaipur,"Sector 11, Jaipur, Jaipur, Rajasthan",26.915221,75.792139,05:00-23:00,20
+210,Jodhpur State Bus Stand,Bus Station,Rajasthan,Jodhpur,Jodhpur,"Sector 1, Jodhpur, Jodhpur, Rajasthan",26.237639,73.032993,24x7,637
+211,Udaipur Urban Primary Health Centre,Government Clinic,Rajasthan,Udaipur,Udaipur,"Sector 11, Udaipur, Udaipur, Rajasthan",24.599984,73.676554,08:00-20:00,99
+212,Kota Railway Passenger Facility,Railway Facility,Rajasthan,Kota,Kota,"Ward 20, Kota, Kota, Rajasthan",25.198852,75.986479,24x7,521
+213,Chennai Jal Jeevan Water Kiosk,Drinking Water Facility,Tamil Nadu,Chennai,Chennai,"Sector 23, Chennai, Chennai, Tamil Nadu",13.079842,80.303617,05:00-23:00,23
+214,Coimbatore Jal Jeevan Water Kiosk,Drinking Water Facility,Tamil Nadu,Coimbatore,Coimbatore,"Sector 36, Coimbatore, Coimbatore, Tamil Nadu",11.047287,76.922326,05:00-23:00,21
+215,Madurai District Government Hospital,Government Hospital,Tamil Nadu,Madurai,Madurai,"Ward 36, Madurai, Madurai, Tamil Nadu",9.848285,78.086573,24x7,209
+216,Tiruchirappalli Jal Jeevan Water Kiosk,Drinking Water Facility,Tamil Nadu,Tiruchirappalli,Tiruchirappalli,"Sector 32, Tiruchirappalli, Tiruchirappalli, Tamil Nadu",10.792826,78.726346,05:00-23:00,27
+217,Hyderabad Government Higher Secondary School 2,Government School,Telangana,Hyderabad,Hyderabad,"Ward 3, Hyderabad, Hyderabad, Telangana",17.306677,78.48748,08:00-16:00,1340
+218,Warangal Railway Passenger Facility,Railway Facility,Telangana,Warangal,Warangal,"Sector 28, Warangal, Warangal, Telangana",17.923938,79.595756,24x7,848
+219,Nizamabad Government Higher Secondary School,Government School,Telangana,Nizamabad,Nizamabad,"Sector 3, Nizamabad, Nizamabad, Telangana",18.664541,78.098186,08:00-16:00,841
+220,Lucknow District Government Hospital 2,Government Hospital,Uttar Pradesh,Lucknow,Lucknow,"Ward 2, Lucknow, Lucknow, Uttar Pradesh",26.827161,80.981768,24x7,540
+221,Kanpur Urban Primary Health Centre,Government Clinic,Uttar Pradesh,Kanpur Nagar,Kanpur,"Sector 2, Kanpur, Kanpur Nagar, Uttar Pradesh",26.420683,80.26505,08:00-20:00,71
+222,Varanasi Public Service Centre,Other Public Infrastructure,Uttar Pradesh,Varanasi,Varanasi,"Ward 13, Varanasi, Varanasi, Uttar Pradesh",25.324391,82.999968,09:00-18:00,39
+223,Agra Urban Primary Health Centre,Government Clinic,Uttar Pradesh,Agra,Agra,"Ward 24, Agra, Agra, Uttar Pradesh",27.129723,78.006341,08:00-20:00,40
+224,Noida State Bus Stand,Bus Station,Uttar Pradesh,Gautam Buddh Nagar,Noida,"Sector 13, Noida, Gautam Buddh Nagar, Uttar Pradesh",28.577917,77.413153,24x7,586
+225,Dehradun District Government Hospital,Government Hospital,Uttarakhand,Dehradun,Dehradun,"Ward 36, Dehradun, Dehradun, Uttarakhand",30.346882,77.925043,24x7,710
+226,Haridwar Railway Passenger Facility 3,Railway Facility,Uttarakhand,Haridwar,Haridwar,"Sector 33, Haridwar, Haridwar, Uttarakhand",29.838722,78.128885,24x7,562
+227,Kolkata Public Service Centre,Other Public Infrastructure,West Bengal,Kolkata,Kolkata,"Sector 9, Kolkata, Kolkata, West Bengal",22.552103,88.382637,09:00-18:00,104
+228,Howrah Public Service Centre,Other Public Infrastructure,West Bengal,Howrah,Howrah,"Sector 4, Howrah, Howrah, West Bengal",22.680679,88.239006,09:00-18:00,90
+229,Siliguri Community Rain Shelter,Community Shelter,West Bengal,Darjeeling,Siliguri,"Ward 12, Siliguri, Darjeeling, West Bengal",26.758487,88.497784,24x7,223
+230,Durgapur State Bus Stand,Bus Station,West Bengal,Paschim Bardhaman,Durgapur,"Ward 29, Durgapur, Paschim Bardhaman, West Bengal",23.572823,87.353648,24x7,794
+231,Puducherry Government Higher Secondary School,Government School,Puducherry,Puducherry,Puducherry,"Ward 33, Puducherry, Puducherry, Puducherry",11.922039,79.824921,08:00-16:00,481
+232,Visakhapatnam Railway Passenger Facility 2,Railway Facility,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Ward 14, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.699366,83.280095,24x7,253
+233,Vijayawada Railway Passenger Facility,Railway Facility,Andhra Pradesh,Krishna,Vijayawada,"Sector 24, Vijayawada, Krishna, Andhra Pradesh",16.525076,80.7046,24x7,698
+234,Guntur Municipal Public Toilet Complex 3,Public Toilet,Andhra Pradesh,Guntur,Guntur,"Ward 7, Guntur, Guntur, Andhra Pradesh",16.314326,80.481485,06:00-22:00,59
+235,Tirupati Railway Passenger Facility,Railway Facility,Andhra Pradesh,Tirupati,Tirupati,"Sector 24, Tirupati, Tirupati, Andhra Pradesh",13.666354,79.466427,24x7,1187
+236,Itanagar Municipal Parking Complex,Public Parking,Arunachal Pradesh,Papum Pare,Itanagar,"Sector 19, Itanagar, Papum Pare, Arunachal Pradesh",27.040759,93.597364,24x7,183
+237,Guwahati State Bus Stand,Bus Station,Assam,Kamrup Metropolitan,Guwahati,"Ward 39, Guwahati, Kamrup Metropolitan, Assam",26.091167,91.63781,24x7,725
+238,Dibrugarh Municipal Public Toilet Complex,Public Toilet,Assam,Dibrugarh,Dibrugarh,"Sector 30, Dibrugarh, Dibrugarh, Assam",27.456948,94.933615,06:00-22:00,56
+239,Silchar Railway Passenger Facility,Railway Facility,Assam,Cachar,Silchar,"Ward 25, Silchar, Cachar, Assam",24.82257,92.773735,24x7,280
+240,Patna District Government Hospital,Government Hospital,Bihar,Patna,Patna,"Ward 8, Patna, Patna, Bihar",25.590198,85.125283,24x7,816
+241,Gaya State Bus Stand,Bus Station,Bihar,Gaya,Gaya,"Ward 23, Gaya, Gaya, Bihar",24.846039,84.998175,24x7,565
+242,Bhagalpur Jal Jeevan Water Kiosk,Drinking Water Facility,Bihar,Bhagalpur,Bhagalpur,"Ward 32, Bhagalpur, Bhagalpur, Bihar",25.222614,86.975952,05:00-23:00,35
+243,Raipur Government Higher Secondary School,Government School,Chhattisgarh,Raipur,Raipur,"Sector 4, Raipur, Raipur, Chhattisgarh",21.277319,81.590633,08:00-16:00,950
+244,Bilaspur Municipal Public Toilet Complex,Public Toilet,Chhattisgarh,Bilaspur,Bilaspur,"Ward 33, Bilaspur, Bilaspur, Chhattisgarh",22.150605,82.064275,06:00-22:00,10
+245,New Delhi Government Higher Secondary School 3,Government School,Delhi,New Delhi,New Delhi,"Ward 37, New Delhi, New Delhi, Delhi",28.530146,77.196367,08:00-16:00,1237
+246,Dwarka Municipal Public Toilet Complex 2,Public Toilet,Delhi,South West Delhi,Dwarka,"Sector 23, Dwarka, South West Delhi, Delhi",28.591342,77.127992,06:00-22:00,58
+247,Rohini Public Service Centre 2,Other Public Infrastructure,Delhi,North West Delhi,Rohini,"Ward 22, Rohini, North West Delhi, Delhi",28.674081,77.01226,09:00-18:00,31
+248,Panaji Municipal Parking Complex 2,Public Parking,Goa,North Goa,Panaji,"Sector 33, Panaji, North Goa, Goa",15.524186,73.86467,24x7,284
+249,Margao District Government Hospital 2,Government Hospital,Goa,South Goa,Margao,"Sector 4, Margao, South Goa, Goa",15.307551,73.948959,24x7,161
+250,Ahmedabad Municipal Parking Complex 2,Public Parking,Gujarat,Ahmedabad,Ahmedabad,"Sector 32, Ahmedabad, Ahmedabad, Gujarat",22.965826,72.512307,24x7,170
+251,Surat Urban Primary Health Centre,Government Clinic,Gujarat,Surat,Surat,"Ward 25, Surat, Surat, Gujarat",21.170926,72.810354,08:00-20:00,57
+252,Vadodara Community Rain Shelter,Community Shelter,Gujarat,Vadodara,Vadodara,"Sector 32, Vadodara, Vadodara, Gujarat",22.316727,73.215497,24x7,182
+253,Rajkot District Government Hospital,Government Hospital,Gujarat,Rajkot,Rajkot,"Sector 7, Rajkot, Rajkot, Gujarat",22.30872,70.840358,24x7,518
+254,Gurugram Community Rain Shelter,Community Shelter,Haryana,Gurugram,Gurugram,"Ward 39, Gurugram, Gurugram, Haryana",28.493968,76.99231,24x7,188
+255,Faridabad Railway Passenger Facility,Railway Facility,Haryana,Faridabad,Faridabad,"Ward 24, Faridabad, Faridabad, Haryana",28.420101,77.36319,24x7,176
+256,Panipat Municipal Parking Complex,Public Parking,Haryana,Panipat,Panipat,"Sector 19, Panipat, Panipat, Haryana",29.377079,76.936434,24x7,302
+257,Shimla Government Higher Secondary School,Government School,Himachal Pradesh,Shimla,Shimla,"Ward 8, Shimla, Shimla, Himachal Pradesh",31.129786,77.096384,08:00-16:00,1192
+258,Dharamshala State Bus Stand,Bus Station,Himachal Pradesh,Kangra,Dharamshala,"Sector 31, Dharamshala, Kangra, Himachal Pradesh",32.215849,76.306686,24x7,707
+259,Srinagar Government Higher Secondary School,Government School,Jammu and Kashmir,Srinagar,Srinagar,"Ward 27, Srinagar, Srinagar, Jammu and Kashmir",34.130754,74.75836,08:00-16:00,983
+260,Jammu Community Rain Shelter 2,Community Shelter,Jammu and Kashmir,Jammu,Jammu,"Sector 12, Jammu, Jammu, Jammu and Kashmir",32.762037,74.85495,24x7,173
+261,Ranchi Municipal Public Toilet Complex,Public Toilet,Jharkhand,Ranchi,Ranchi,"Ward 33, Ranchi, Ranchi, Jharkhand",23.324587,85.215774,06:00-22:00,55
+262,Jamshedpur State Bus Stand,Bus Station,Jharkhand,East Singhbhum,Jamshedpur,"Ward 14, Jamshedpur, East Singhbhum, Jharkhand",22.820753,86.204973,24x7,737
+263,Dhanbad Community Rain Shelter 2,Community Shelter,Jharkhand,Dhanbad,Dhanbad,"Sector 17, Dhanbad, Dhanbad, Jharkhand",23.816821,86.532685,24x7,135
+264,Bengaluru Government Higher Secondary School,Government School,Karnataka,Bengaluru Urban,Bengaluru,"Ward 11, Bengaluru, Bengaluru Urban, Karnataka",12.92823,77.651584,08:00-16:00,499
+265,Mysuru Government Higher Secondary School,Government School,Karnataka,Mysuru,Mysuru,"Sector 32, Mysuru, Mysuru, Karnataka",12.299522,76.702857,08:00-16:00,549
+266,Mangaluru Urban Primary Health Centre 2,Government Clinic,Karnataka,Dakshina Kannada,Mangaluru,"Ward 27, Mangaluru, Dakshina Kannada, Karnataka",12.841732,74.818978,08:00-20:00,112
+267,Hubballi State Bus Stand,Bus Station,Karnataka,Dharwad,Hubballi,"Sector 19, Hubballi, Dharwad, Karnataka",15.373912,75.177053,24x7,377
+268,Thiruvananthapuram Municipal Public Toilet Complex 2,Public Toilet,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Sector 28, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.561167,76.909466,06:00-22:00,24
+269,Kochi Jal Jeevan Water Kiosk,Drinking Water Facility,Kerala,Ernakulam,Kochi,"Sector 10, Kochi, Ernakulam, Kerala",9.900395,76.236561,05:00-23:00,31
+270,Kozhikode Municipal Parking Complex,Public Parking,Kerala,Kozhikode,Kozhikode,"Ward 22, Kozhikode, Kozhikode, Kerala",11.222044,75.77849,24x7,215
+271,Bhopal Railway Passenger Facility,Railway Facility,Madhya Pradesh,Bhopal,Bhopal,"Sector 19, Bhopal, Bhopal, Madhya Pradesh",23.250272,77.442493,24x7,183
+272,Indore Municipal Public Toilet Complex 3,Public Toilet,Madhya Pradesh,Indore,Indore,"Sector 2, Indore, Indore, Madhya Pradesh",22.712561,75.931516,06:00-22:00,27
+273,Jabalpur District Government Hospital,Government Hospital,Madhya Pradesh,Jabalpur,Jabalpur,"Sector 14, Jabalpur, Jabalpur, Madhya Pradesh",23.144294,79.985468,24x7,792
+274,Gwalior Public Service Centre,Other Public Infrastructure,Madhya Pradesh,Gwalior,Gwalior,"Ward 28, Gwalior, Gwalior, Madhya Pradesh",26.186796,78.167168,09:00-18:00,58
+275,Mumbai Urban Primary Health Centre,Government Clinic,Maharashtra,Mumbai City,Mumbai,"Sector 23, Mumbai, Mumbai City, Maharashtra",19.107098,72.942319,08:00-20:00,50
+276,Pune Public Service Centre,Other Public Infrastructure,Maharashtra,Pune,Pune,"Sector 31, Pune, Pune, Maharashtra",18.440596,73.87713,09:00-18:00,111
+277,Nagpur Government Higher Secondary School 2,Government School,Maharashtra,Nagpur,Nagpur,"Ward 34, Nagpur, Nagpur, Maharashtra",21.13501,79.146108,08:00-16:00,796
+278,Nashik Jal Jeevan Water Kiosk,Drinking Water Facility,Maharashtra,Nashik,Nashik,"Ward 24, Nashik, Nashik, Maharashtra",20.040446,73.812087,05:00-23:00,25
+279,Aurangabad Community Rain Shelter 2,Community Shelter,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Sector 2, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.885689,75.33537,24x7,287
+280,Bhubaneswar District Government Hospital,Government Hospital,Odisha,Khordha,Bhubaneswar,"Ward 4, Bhubaneswar, Khordha, Odisha",20.292735,85.773191,24x7,632
+281,Cuttack Railway Passenger Facility,Railway Facility,Odisha,Cuttack,Cuttack,"Ward 33, Cuttack, Cuttack, Odisha",20.520547,85.804942,24x7,820
+282,Rourkela Public Service Centre 2,Other Public Infrastructure,Odisha,Sundargarh,Rourkela,"Ward 30, Rourkela, Sundargarh, Odisha",22.203501,84.800968,09:00-18:00,52
+283,Ludhiana State Bus Stand,Bus Station,Punjab,Ludhiana,Ludhiana,"Ward 29, Ludhiana, Ludhiana, Punjab",31.011621,75.919943,24x7,640
+284,Amritsar District Government Hospital,Government Hospital,Punjab,Amritsar,Amritsar,"Sector 30, Amritsar, Amritsar, Punjab",31.681072,74.851156,24x7,137
+285,Jalandhar Urban Primary Health Centre 2,Government Clinic,Punjab,Jalandhar,Jalandhar,"Ward 29, Jalandhar, Jalandhar, Punjab",31.272109,75.604944,08:00-20:00,80
+286,Jaipur Government Higher Secondary School,Government School,Rajasthan,Jaipur,Jaipur,"Ward 30, Jaipur, Jaipur, Rajasthan",26.952411,75.76291,08:00-16:00,1197
+287,Jodhpur Community Rain Shelter,Community Shelter,Rajasthan,Jodhpur,Jodhpur,"Ward 18, Jodhpur, Jodhpur, Rajasthan",26.227905,73.016931,24x7,221
+288,Udaipur Jal Jeevan Water Kiosk,Drinking Water Facility,Rajasthan,Udaipur,Udaipur,"Ward 11, Udaipur, Udaipur, Rajasthan",24.653103,73.682752,05:00-23:00,18
+289,Kota Urban Primary Health Centre,Government Clinic,Rajasthan,Kota,Kota,"Ward 17, Kota, Kota, Rajasthan",25.193573,75.931382,08:00-20:00,63
+290,Chennai Government Higher Secondary School 2,Government School,Tamil Nadu,Chennai,Chennai,"Sector 9, Chennai, Chennai, Tamil Nadu",13.071112,80.296501,08:00-16:00,828
+291,Coimbatore Municipal Parking Complex,Public Parking,Tamil Nadu,Coimbatore,Coimbatore,"Sector 16, Coimbatore, Coimbatore, Tamil Nadu",11.094476,76.8696,24x7,53
+292,Madurai Jal Jeevan Water Kiosk,Drinking Water Facility,Tamil Nadu,Madurai,Madurai,"Sector 16, Madurai, Madurai, Tamil Nadu",9.901179,78.120124,05:00-23:00,9
+293,Tiruchirappalli Municipal Parking Complex 2,Public Parking,Tamil Nadu,Tiruchirappalli,Tiruchirappalli,"Ward 39, Tiruchirappalli, Tiruchirappalli, Tamil Nadu",10.820919,78.658296,24x7,48
+294,Hyderabad Public Service Centre,Other Public Infrastructure,Telangana,Hyderabad,Hyderabad,"Sector 17, Hyderabad, Hyderabad, Telangana",17.343815,78.53083,09:00-18:00,87
+295,Warangal Municipal Public Toilet Complex,Public Toilet,Telangana,Warangal,Warangal,"Ward 6, Warangal, Warangal, Telangana",17.972293,79.586546,06:00-22:00,60
+296,Nizamabad Community Rain Shelter,Community Shelter,Telangana,Nizamabad,Nizamabad,"Sector 31, Nizamabad, Nizamabad, Telangana",18.644563,78.129479,24x7,79
+297,Lucknow Urban Primary Health Centre,Government Clinic,Uttar Pradesh,Lucknow,Lucknow,"Sector 15, Lucknow, Lucknow, Uttar Pradesh",26.843954,80.951877,08:00-20:00,120
+298,Kanpur Government Higher Secondary School,Government School,Uttar Pradesh,Kanpur Nagar,Kanpur,"Sector 28, Kanpur, Kanpur Nagar, Uttar Pradesh",26.401027,80.275318,08:00-16:00,893
+299,Varanasi Railway Passenger Facility,Railway Facility,Uttar Pradesh,Varanasi,Varanasi,"Ward 17, Varanasi, Varanasi, Uttar Pradesh",25.232323,82.979164,24x7,240
+300,Agra Public Service Centre,Other Public Infrastructure,Uttar Pradesh,Agra,Agra,"Ward 32, Agra, Agra, Uttar Pradesh",27.216921,78.041957,09:00-18:00,14
+301,Noida Urban Primary Health Centre,Government Clinic,Uttar Pradesh,Gautam Buddh Nagar,Noida,"Ward 4, Noida, Gautam Buddh Nagar, Uttar Pradesh",28.49871,77.409973,08:00-20:00,72
+302,Dehradun Railway Passenger Facility 2,Railway Facility,Uttarakhand,Dehradun,Dehradun,"Ward 8, Dehradun, Dehradun, Uttarakhand",30.360548,78.035738,24x7,1124
+303,Haridwar Jal Jeevan Water Kiosk,Drinking Water Facility,Uttarakhand,Haridwar,Haridwar,"Ward 35, Haridwar, Haridwar, Uttarakhand",29.947553,78.215617,05:00-23:00,28
+304,Kolkata Municipal Parking Complex,Public Parking,West Bengal,Kolkata,Kolkata,"Sector 37, Kolkata, Kolkata, West Bengal",22.472023,88.379981,24x7,308
+305,Howrah Government Higher Secondary School 2,Government School,West Bengal,Howrah,Howrah,"Ward 26, Howrah, Howrah, West Bengal",22.538517,88.234599,08:00-16:00,392
+306,Siliguri Public Service Centre,Other Public Infrastructure,West Bengal,Darjeeling,Siliguri,"Sector 21, Siliguri, Darjeeling, West Bengal",26.693525,88.434435,09:00-18:00,153
+307,Durgapur Public Service Centre,Other Public Infrastructure,West Bengal,Paschim Bardhaman,Durgapur,"Ward 28, Durgapur, Paschim Bardhaman, West Bengal",23.577332,87.313,09:00-18:00,31
+308,Puducherry Jal Jeevan Water Kiosk,Drinking Water Facility,Puducherry,Puducherry,Puducherry,"Sector 17, Puducherry, Puducherry, Puducherry",11.994217,79.755665,05:00-23:00,25
+309,Visakhapatnam Municipal Public Toilet Complex,Public Toilet,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Sector 9, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.695097,83.306292,06:00-22:00,17
+310,Vijayawada Public Service Centre,Other Public Infrastructure,Andhra Pradesh,Krishna,Vijayawada,"Ward 27, Vijayawada, Krishna, Andhra Pradesh",16.569646,80.617327,09:00-18:00,147
+311,Guntur Urban Primary Health Centre,Government Clinic,Andhra Pradesh,Guntur,Guntur,"Ward 26, Guntur, Guntur, Andhra Pradesh",16.32101,80.401208,08:00-20:00,97
+312,Tirupati Public Service Centre,Other Public Infrastructure,Andhra Pradesh,Tirupati,Tirupati,"Sector 32, Tirupati, Tirupati, Andhra Pradesh",13.640468,79.359739,09:00-18:00,175
+313,Itanagar Railway Passenger Facility,Railway Facility,Arunachal Pradesh,Papum Pare,Itanagar,"Sector 18, Itanagar, Papum Pare, Arunachal Pradesh",27.157633,93.602643,24x7,614
+314,Guwahati Jal Jeevan Water Kiosk 2,Drinking Water Facility,Assam,Kamrup Metropolitan,Guwahati,"Ward 4, Guwahati, Kamrup Metropolitan, Assam",26.129465,91.792406,05:00-23:00,7
+315,Dibrugarh State Bus Stand 2,Bus Station,Assam,Dibrugarh,Dibrugarh,"Ward 9, Dibrugarh, Dibrugarh, Assam",27.460632,94.945283,24x7,526
+316,Silchar Government Higher Secondary School,Government School,Assam,Cachar,Silchar,"Ward 37, Silchar, Cachar, Assam",24.804907,92.826474,08:00-16:00,1160
+317,Patna Municipal Parking Complex,Public Parking,Bihar,Patna,Patna,"Sector 8, Patna, Patna, Bihar",25.532978,85.099757,24x7,384
+318,Gaya Public Service Centre 2,Other Public Infrastructure,Bihar,Gaya,Gaya,"Sector 30, Gaya, Gaya, Bihar",24.817407,85.00646,09:00-18:00,140
+319,Bhagalpur Municipal Parking Complex 2,Public Parking,Bihar,Bhagalpur,Bhagalpur,"Ward 8, Bhagalpur, Bhagalpur, Bihar",25.251538,86.967392,24x7,283
+320,Raipur Public Service Centre,Other Public Infrastructure,Chhattisgarh,Raipur,Raipur,"Ward 11, Raipur, Raipur, Chhattisgarh",21.210741,81.62619,09:00-18:00,129
+321,Bilaspur Railway Passenger Facility 3,Railway Facility,Chhattisgarh,Bilaspur,Bilaspur,"Sector 39, Bilaspur, Bilaspur, Chhattisgarh",22.088666,82.252131,24x7,908
+322,New Delhi Urban Primary Health Centre 2,Government Clinic,Delhi,New Delhi,New Delhi,"Ward 7, New Delhi, New Delhi, Delhi",28.575861,77.247657,08:00-20:00,60
+323,Dwarka Municipal Parking Complex,Public Parking,Delhi,South West Delhi,Dwarka,"Sector 13, Dwarka, South West Delhi, Delhi",28.535454,77.093161,24x7,256
+324,Rohini Public Service Centre 3,Other Public Infrastructure,Delhi,North West Delhi,Rohini,"Sector 22, Rohini, North West Delhi, Delhi",28.697222,77.015759,09:00-18:00,190
+325,Panaji Government Higher Secondary School 2,Government School,Goa,North Goa,Panaji,"Sector 34, Panaji, North Goa, Goa",15.43988,73.887582,08:00-16:00,292
+326,Margao Government Higher Secondary School 2,Government School,Goa,South Goa,Margao,"Ward 39, Margao, South Goa, Goa",15.330569,73.983018,08:00-16:00,244
+327,Ahmedabad District Government Hospital,Government Hospital,Gujarat,Ahmedabad,Ahmedabad,"Sector 28, Ahmedabad, Ahmedabad, Gujarat",23.095219,72.606479,24x7,182
+328,Surat Community Rain Shelter,Community Shelter,Gujarat,Surat,Surat,"Ward 32, Surat, Surat, Gujarat",21.18521,72.839448,24x7,114
+329,Vadodara State Bus Stand 2,Bus Station,Gujarat,Vadodara,Vadodara,"Ward 14, Vadodara, Vadodara, Gujarat",22.323837,73.211279,24x7,742
+330,Rajkot Municipal Parking Complex,Public Parking,Gujarat,Rajkot,Rajkot,"Ward 3, Rajkot, Rajkot, Gujarat",22.351856,70.826385,24x7,392
+331,Gurugram State Bus Stand,Bus Station,Haryana,Gurugram,Gurugram,"Sector 8, Gurugram, Gurugram, Haryana",28.476255,77.064203,24x7,331
+332,Faridabad Jal Jeevan Water Kiosk,Drinking Water Facility,Haryana,Faridabad,Faridabad,"Sector 18, Faridabad, Faridabad, Haryana",28.402869,77.290429,05:00-23:00,11
+333,Panipat Government Higher Secondary School,Government School,Haryana,Panipat,Panipat,"Sector 5, Panipat, Panipat, Haryana",29.415866,76.993948,08:00-16:00,1345
+334,Shimla Jal Jeevan Water Kiosk,Drinking Water Facility,Himachal Pradesh,Shimla,Shimla,"Ward 37, Shimla, Shimla, Himachal Pradesh",31.152689,77.204388,05:00-23:00,15
+335,Dharamshala Railway Passenger Facility 2,Railway Facility,Himachal Pradesh,Kangra,Dharamshala,"Sector 28, Dharamshala, Kangra, Himachal Pradesh",32.236101,76.278983,24x7,663
+336,Srinagar Jal Jeevan Water Kiosk,Drinking Water Facility,Jammu and Kashmir,Srinagar,Srinagar,"Sector 37, Srinagar, Srinagar, Jammu and Kashmir",34.051154,74.781221,05:00-23:00,35
+337,Jammu Municipal Public Toilet Complex,Public Toilet,Jammu and Kashmir,Jammu,Jammu,"Sector 13, Jammu, Jammu, Jammu and Kashmir",32.66802,74.84771,06:00-22:00,58
+338,Ranchi District Government Hospital,Government Hospital,Jharkhand,Ranchi,Ranchi,"Sector 6, Ranchi, Ranchi, Jharkhand",23.363403,85.294172,24x7,490
+339,Jamshedpur Municipal Public Toilet Complex,Public Toilet,Jharkhand,East Singhbhum,Jamshedpur,"Sector 38, Jamshedpur, East Singhbhum, Jharkhand",22.758467,86.248664,06:00-22:00,31
+340,Dhanbad District Government Hospital,Government Hospital,Jharkhand,Dhanbad,Dhanbad,"Sector 36, Dhanbad, Dhanbad, Jharkhand",23.799542,86.355632,24x7,793
+341,Bengaluru Community Rain Shelter 2,Community Shelter,Karnataka,Bengaluru Urban,Bengaluru,"Sector 12, Bengaluru, Bengaluru Urban, Karnataka",12.951401,77.662544,24x7,65
+342,Mysuru Jal Jeevan Water Kiosk,Drinking Water Facility,Karnataka,Mysuru,Mysuru,"Sector 6, Mysuru, Mysuru, Karnataka",12.336712,76.587578,05:00-23:00,36
+343,Mangaluru Railway Passenger Facility,Railway Facility,Karnataka,Dakshina Kannada,Mangaluru,"Sector 11, Mangaluru, Dakshina Kannada, Karnataka",12.853356,74.895256,24x7,992
+344,Hubballi Municipal Parking Complex,Public Parking,Karnataka,Dharwad,Hubballi,"Sector 8, Hubballi, Dharwad, Karnataka",15.38009,75.094864,24x7,202
+345,Thiruvananthapuram Community Rain Shelter,Community Shelter,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Ward 31, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.502029,76.954381,24x7,135
+346,Kochi Urban Primary Health Centre,Government Clinic,Kerala,Ernakulam,Kochi,"Sector 37, Kochi, Ernakulam, Kerala",9.923214,76.250326,08:00-20:00,73
+347,Kozhikode District Government Hospital,Government Hospital,Kerala,Kozhikode,Kozhikode,"Ward 13, Kozhikode, Kozhikode, Kerala",11.293387,75.755327,24x7,495
+348,Bhopal Community Rain Shelter 2,Community Shelter,Madhya Pradesh,Bhopal,Bhopal,"Sector 15, Bhopal, Bhopal, Madhya Pradesh",23.213617,77.402829,24x7,149
+349,Indore Urban Primary Health Centre,Government Clinic,Madhya Pradesh,Indore,Indore,"Sector 36, Indore, Indore, Madhya Pradesh",22.699738,75.864519,08:00-20:00,71
+350,Jabalpur Community Rain Shelter 2,Community Shelter,Madhya Pradesh,Jabalpur,Jabalpur,"Ward 16, Jabalpur, Jabalpur, Madhya Pradesh",23.203309,80.018081,24x7,191
+351,Gwalior Community Rain Shelter,Community Shelter,Madhya Pradesh,Gwalior,Gwalior,"Sector 26, Gwalior, Gwalior, Madhya Pradesh",26.257142,78.175523,24x7,225
+352,Mumbai District Government Hospital,Government Hospital,Maharashtra,Mumbai City,Mumbai,"Ward 35, Mumbai, Mumbai City, Maharashtra",19.111047,72.918655,24x7,463
+353,Pune Urban Primary Health Centre,Government Clinic,Maharashtra,Pune,Pune,"Sector 25, Pune, Pune, Maharashtra",18.435549,73.838813,08:00-20:00,71
+354,Nagpur District Government Hospital,Government Hospital,Maharashtra,Nagpur,Nagpur,"Ward 14, Nagpur, Nagpur, Maharashtra",21.130132,79.122585,24x7,170
+355,Nashik Railway Passenger Facility,Railway Facility,Maharashtra,Nashik,Nashik,"Sector 10, Nashik, Nashik, Maharashtra",19.956233,73.792722,24x7,705
+356,Aurangabad Urban Primary Health Centre,Government Clinic,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Sector 2, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.932893,75.319701,08:00-20:00,120
+357,Bhubaneswar Railway Passenger Facility,Railway Facility,Odisha,Khordha,Bhubaneswar,"Sector 27, Bhubaneswar, Khordha, Odisha",20.238417,85.82585,24x7,192
+358,Cuttack Municipal Parking Complex,Public Parking,Odisha,Cuttack,Cuttack,"Sector 4, Cuttack, Cuttack, Odisha",20.436225,85.882627,24x7,50
+359,Rourkela Railway Passenger Facility,Railway Facility,Odisha,Sundargarh,Rourkela,"Sector 12, Rourkela, Sundargarh, Odisha",22.344927,84.823499,24x7,982
+360,Ludhiana Government Higher Secondary School,Government School,Punjab,Ludhiana,Ludhiana,"Sector 32, Ludhiana, Ludhiana, Punjab",30.852683,75.779603,08:00-16:00,1179
+361,Amritsar Community Rain Shelter,Community Shelter,Punjab,Amritsar,Amritsar,"Ward 28, Amritsar, Amritsar, Punjab",31.611755,74.890254,24x7,257
+362,Jalandhar District Government Hospital 2,Government Hospital,Punjab,Jalandhar,Jalandhar,"Sector 23, Jalandhar, Jalandhar, Punjab",31.4012,75.598404,24x7,602
+363,Jaipur Municipal Public Toilet Complex,Public Toilet,Rajasthan,Jaipur,Jaipur,"Ward 26, Jaipur, Jaipur, Rajasthan",26.862637,75.790249,06:00-22:00,51
+364,Jodhpur Municipal Public Toilet Complex,Public Toilet,Rajasthan,Jodhpur,Jodhpur,"Sector 5, Jodhpur, Jodhpur, Rajasthan",26.286794,72.98027,06:00-22:00,47
+365,Udaipur Municipal Public Toilet Complex,Public Toilet,Rajasthan,Udaipur,Udaipur,"Ward 21, Udaipur, Udaipur, Rajasthan",24.648556,73.69716,06:00-22:00,60
+366,Kota Government Higher Secondary School,Government School,Rajasthan,Kota,Kota,"Sector 38, Kota, Kota, Rajasthan",25.300426,75.954002,08:00-16:00,915
+367,Chennai Municipal Public Toilet Complex,Public Toilet,Tamil Nadu,Chennai,Chennai,"Ward 24, Chennai, Chennai, Tamil Nadu",13.058477,80.269001,06:00-22:00,34
+368,Coimbatore Municipal Parking Complex 2,Public Parking,Tamil Nadu,Coimbatore,Coimbatore,"Ward 17, Coimbatore, Coimbatore, Tamil Nadu",11.027435,76.913358,24x7,163
+369,Madurai Urban Primary Health Centre,Government Clinic,Tamil Nadu,Madurai,Madurai,"Sector 12, Madurai, Madurai, Tamil Nadu",10.018075,78.181111,08:00-20:00,68
+370,Tiruchirappalli State Bus Stand,Bus Station,Tamil Nadu,Tiruchirappalli,Tiruchirappalli,"Ward 35, Tiruchirappalli, Tiruchirappalli, Tamil Nadu",10.81527,78.645791,24x7,475
+371,Hyderabad State Bus Stand,Bus Station,Telangana,Hyderabad,Hyderabad,"Ward 6, Hyderabad, Hyderabad, Telangana",17.428864,78.545652,24x7,229
+372,Warangal Railway Passenger Facility 2,Railway Facility,Telangana,Warangal,Warangal,"Sector 2, Warangal, Warangal, Telangana",17.914343,79.551111,24x7,446
+373,Nizamabad Urban Primary Health Centre,Government Clinic,Telangana,Nizamabad,Nizamabad,"Ward 31, Nizamabad, Nizamabad, Telangana",18.699261,78.083141,08:00-20:00,97
+374,Lucknow Community Rain Shelter,Community Shelter,Uttar Pradesh,Lucknow,Lucknow,"Sector 10, Lucknow, Lucknow, Uttar Pradesh",26.866847,80.970765,24x7,65
+375,Kanpur Railway Passenger Facility,Railway Facility,Uttar Pradesh,Kanpur Nagar,Kanpur,"Sector 10, Kanpur, Kanpur Nagar, Uttar Pradesh",26.469991,80.329196,24x7,610
+376,Varanasi District Government Hospital,Government Hospital,Uttar Pradesh,Varanasi,Varanasi,"Ward 18, Varanasi, Varanasi, Uttar Pradesh",25.276179,83.044469,24x7,398
+377,Agra Public Service Centre 2,Other Public Infrastructure,Uttar Pradesh,Agra,Agra,"Sector 27, Agra, Agra, Uttar Pradesh",27.192537,78.029306,09:00-18:00,79
+378,Noida Government Higher Secondary School,Government School,Uttar Pradesh,Gautam Buddh Nagar,Noida,"Ward 31, Noida, Gautam Buddh Nagar, Uttar Pradesh",28.55134,77.384069,08:00-16:00,449
+379,Dehradun Municipal Public Toilet Complex,Public Toilet,Uttarakhand,Dehradun,Dehradun,"Ward 2, Dehradun, Dehradun, Uttarakhand",30.283079,77.978889,06:00-22:00,31
+380,Haridwar Community Rain Shelter,Community Shelter,Uttarakhand,Haridwar,Haridwar,"Sector 30, Haridwar, Haridwar, Uttarakhand",29.971854,78.127015,24x7,160
+381,Kolkata Municipal Parking Complex 2,Public Parking,West Bengal,Kolkata,Kolkata,"Ward 3, Kolkata, Kolkata, West Bengal",22.519035,88.385977,24x7,147
+382,Howrah District Government Hospital,Government Hospital,West Bengal,Howrah,Howrah,"Ward 38, Howrah, Howrah, West Bengal",22.510393,88.278884,24x7,492
+383,Siliguri District Government Hospital,Government Hospital,West Bengal,Darjeeling,Siliguri,"Sector 13, Siliguri, Darjeeling, West Bengal",26.741005,88.486755,24x7,416
+384,Durgapur Government Higher Secondary School,Government School,West Bengal,Paschim Bardhaman,Durgapur,"Sector 30, Durgapur, Paschim Bardhaman, West Bengal",23.601445,87.332066,08:00-16:00,1253
+385,Puducherry Public Service Centre 2,Other Public Infrastructure,Puducherry,Puducherry,Puducherry,"Ward 22, Puducherry, Puducherry, Puducherry",12.050401,79.745771,09:00-18:00,28
+386,Visakhapatnam State Bus Stand 2,Bus Station,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Sector 21, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.685049,83.24753,24x7,298
+387,Vijayawada Railway Passenger Facility 2,Railway Facility,Andhra Pradesh,Krishna,Vijayawada,"Ward 39, Vijayawada, Krishna, Andhra Pradesh",16.521869,80.636051,24x7,213
+388,Guntur Public Service Centre,Other Public Infrastructure,Andhra Pradesh,Guntur,Guntur,"Ward 23, Guntur, Guntur, Andhra Pradesh",16.308784,80.394826,09:00-18:00,181
+389,Tirupati Municipal Parking Complex,Public Parking,Andhra Pradesh,Tirupati,Tirupati,"Sector 30, Tirupati, Tirupati, Andhra Pradesh",13.570716,79.407338,24x7,225
+390,Itanagar District Government Hospital 2,Government Hospital,Arunachal Pradesh,Papum Pare,Itanagar,"Ward 38, Itanagar, Papum Pare, Arunachal Pradesh",27.055267,93.59297,24x7,469
+391,Guwahati Municipal Parking Complex,Public Parking,Assam,Kamrup Metropolitan,Guwahati,"Sector 10, Guwahati, Kamrup Metropolitan, Assam",26.182895,91.768559,24x7,327
+392,Dibrugarh Jal Jeevan Water Kiosk,Drinking Water Facility,Assam,Dibrugarh,Dibrugarh,"Sector 15, Dibrugarh, Dibrugarh, Assam",27.47347,94.93011,05:00-23:00,25
+393,Silchar District Government Hospital,Government Hospital,Assam,Cachar,Silchar,"Sector 10, Silchar, Cachar, Assam",24.839459,92.800855,24x7,388
+394,Patna Jal Jeevan Water Kiosk 2,Drinking Water Facility,Bihar,Patna,Patna,"Ward 16, Patna, Patna, Bihar",25.621588,85.106688,05:00-23:00,35
+395,Gaya Community Rain Shelter,Community Shelter,Bihar,Gaya,Gaya,"Ward 4, Gaya, Gaya, Bihar",24.740928,85.019437,24x7,220
+396,Bhagalpur Community Rain Shelter,Community Shelter,Bihar,Bhagalpur,Bhagalpur,"Sector 25, Bhagalpur, Bhagalpur, Bihar",25.300226,86.948661,24x7,155
+397,Raipur Government Higher Secondary School 2,Government School,Chhattisgarh,Raipur,Raipur,"Sector 31, Raipur, Raipur, Chhattisgarh",21.216246,81.653106,08:00-16:00,1038
+398,Bilaspur District Government Hospital,Government Hospital,Chhattisgarh,Bilaspur,Bilaspur,"Sector 18, Bilaspur, Bilaspur, Chhattisgarh",22.109769,82.134282,24x7,222
+399,New Delhi Urban Primary Health Centre 3,Government Clinic,Delhi,New Delhi,New Delhi,"Ward 17, New Delhi, New Delhi, Delhi",28.615979,77.240339,08:00-20:00,87
+400,Dwarka Public Service Centre,Other Public Infrastructure,Delhi,South West Delhi,Dwarka,"Sector 22, Dwarka, South West Delhi, Delhi",28.604794,77.057115,09:00-18:00,25
+401,Rohini Community Rain Shelter 2,Community Shelter,Delhi,North West Delhi,Rohini,"Sector 25, Rohini, North West Delhi, Delhi",28.819,77.026216,24x7,57
+402,Panaji Community Rain Shelter,Community Shelter,Goa,North Goa,Panaji,"Sector 14, Panaji, North Goa, Goa",15.474399,73.752796,24x7,121
+403,Margao Municipal Parking Complex,Public Parking,Goa,South Goa,Margao,"Ward 17, Margao, South Goa, Goa",15.272966,73.963847,24x7,286
+404,Ahmedabad Railway Passenger Facility,Railway Facility,Gujarat,Ahmedabad,Ahmedabad,"Sector 17, Ahmedabad, Ahmedabad, Gujarat",23.036137,72.597964,24x7,1039
+405,Surat State Bus Stand,Bus Station,Gujarat,Surat,Surat,"Sector 11, Surat, Surat, Gujarat",21.109725,72.850016,24x7,157
+406,Vadodara Railway Passenger Facility,Railway Facility,Gujarat,Vadodara,Vadodara,"Sector 6, Vadodara, Vadodara, Gujarat",22.222341,73.19808,24x7,297
+407,Rajkot Urban Primary Health Centre,Government Clinic,Gujarat,Rajkot,Rajkot,"Ward 37, Rajkot, Rajkot, Gujarat",22.28244,70.871893,08:00-20:00,22
+408,Gurugram Public Service Centre 2,Other Public Infrastructure,Haryana,Gurugram,Gurugram,"Ward 2, Gurugram, Gurugram, Haryana",28.457254,77.01224,09:00-18:00,170
+409,Faridabad Municipal Parking Complex,Public Parking,Haryana,Faridabad,Faridabad,"Sector 32, Faridabad, Faridabad, Haryana",28.404451,77.335952,24x7,184
+410,Panipat Public Service Centre,Other Public Infrastructure,Haryana,Panipat,Panipat,"Ward 7, Panipat, Panipat, Haryana",29.388074,76.97175,09:00-18:00,142
+411,Shimla Municipal Public Toilet Complex,Public Toilet,Himachal Pradesh,Shimla,Shimla,"Sector 36, Shimla, Shimla, Himachal Pradesh",31.093288,77.211841,06:00-22:00,25
+412,Dharamshala Jal Jeevan Water Kiosk,Drinking Water Facility,Himachal Pradesh,Kangra,Dharamshala,"Ward 10, Dharamshala, Kangra, Himachal Pradesh",32.184135,76.387799,05:00-23:00,13
+413,Srinagar Railway Passenger Facility,Railway Facility,Jammu and Kashmir,Srinagar,Srinagar,"Sector 3, Srinagar, Srinagar, Jammu and Kashmir",34.097021,74.880571,24x7,686
+414,Jammu Municipal Public Toilet Complex 2,Public Toilet,Jammu and Kashmir,Jammu,Jammu,"Ward 34, Jammu, Jammu, Jammu and Kashmir",32.7532,74.823609,06:00-22:00,26
+415,Ranchi State Bus Stand,Bus Station,Jharkhand,Ranchi,Ranchi,"Sector 37, Ranchi, Ranchi, Jharkhand",23.361867,85.25494,24x7,307
+416,Jamshedpur Urban Primary Health Centre,Government Clinic,Jharkhand,East Singhbhum,Jamshedpur,"Sector 17, Jamshedpur, East Singhbhum, Jharkhand",22.87949,86.217077,08:00-20:00,54
+417,Dhanbad Urban Primary Health Centre 2,Government Clinic,Jharkhand,Dhanbad,Dhanbad,"Ward 3, Dhanbad, Dhanbad, Jharkhand",23.777529,86.379857,08:00-20:00,70
+418,Bengaluru Jal Jeevan Water Kiosk,Drinking Water Facility,Karnataka,Bengaluru Urban,Bengaluru,"Sector 9, Bengaluru, Bengaluru Urban, Karnataka",13.02721,77.560596,05:00-23:00,28
+419,Mysuru State Bus Stand,Bus Station,Karnataka,Mysuru,Mysuru,"Ward 13, Mysuru, Mysuru, Karnataka",12.190511,76.591864,24x7,264
+420,Mangaluru Public Service Centre,Other Public Infrastructure,Karnataka,Dakshina Kannada,Mangaluru,"Sector 37, Mangaluru, Dakshina Kannada, Karnataka",12.845596,74.845602,09:00-18:00,137
+421,Hubballi Jal Jeevan Water Kiosk,Drinking Water Facility,Karnataka,Dharwad,Hubballi,"Sector 11, Hubballi, Dharwad, Karnataka",15.47371,75.102591,05:00-23:00,35
+422,Thiruvananthapuram Urban Primary Health Centre,Government Clinic,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Sector 13, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.541883,76.951139,08:00-20:00,75
+423,Kochi Government Higher Secondary School,Government School,Kerala,Ernakulam,Kochi,"Ward 26, Kochi, Ernakulam, Kerala",9.86666,76.233301,08:00-16:00,1066
+424,Kozhikode Municipal Public Toilet Complex,Public Toilet,Kerala,Kozhikode,Kozhikode,"Ward 26, Kozhikode, Kozhikode, Kerala",11.312788,75.801538,06:00-22:00,29
+425,Bhopal Municipal Public Toilet Complex,Public Toilet,Madhya Pradesh,Bhopal,Bhopal,"Ward 19, Bhopal, Bhopal, Madhya Pradesh",23.315567,77.410324,06:00-22:00,25
+426,Indore Railway Passenger Facility,Railway Facility,Madhya Pradesh,Indore,Indore,"Sector 20, Indore, Indore, Madhya Pradesh",22.716621,75.839352,24x7,509
+427,Jabalpur Community Rain Shelter 3,Community Shelter,Madhya Pradesh,Jabalpur,Jabalpur,"Ward 28, Jabalpur, Jabalpur, Madhya Pradesh",23.240429,80.046711,24x7,162
+428,Gwalior State Bus Stand,Bus Station,Madhya Pradesh,Gwalior,Gwalior,"Sector 31, Gwalior, Gwalior, Madhya Pradesh",26.190488,78.136238,24x7,246
+429,Mumbai Municipal Parking Complex,Public Parking,Maharashtra,Mumbai City,Mumbai,"Sector 7, Mumbai, Mumbai City, Maharashtra",19.064577,72.911195,24x7,181
+430,Pune Railway Passenger Facility,Railway Facility,Maharashtra,Pune,Pune,"Sector 1, Pune, Pune, Maharashtra",18.49241,73.806121,24x7,501
+431,Nagpur Public Service Centre,Other Public Infrastructure,Maharashtra,Nagpur,Nagpur,"Sector 13, Nagpur, Nagpur, Maharashtra",21.172885,79.057655,09:00-18:00,127
+432,Nashik Jal Jeevan Water Kiosk 2,Drinking Water Facility,Maharashtra,Nashik,Nashik,"Ward 13, Nashik, Nashik, Maharashtra",20.009799,73.890547,05:00-23:00,17
+433,Aurangabad Urban Primary Health Centre 2,Government Clinic,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Ward 31, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.887741,75.374213,08:00-20:00,111
+434,Bhubaneswar Public Service Centre,Other Public Infrastructure,Odisha,Khordha,Bhubaneswar,"Sector 22, Bhubaneswar, Khordha, Odisha",20.296333,85.833292,09:00-18:00,70
+435,Cuttack Urban Primary Health Centre,Government Clinic,Odisha,Cuttack,Cuttack,"Ward 36, Cuttack, Cuttack, Odisha",20.454898,85.891838,08:00-20:00,100
+436,Rourkela Urban Primary Health Centre,Government Clinic,Odisha,Sundargarh,Rourkela,"Sector 30, Rourkela, Sundargarh, Odisha",22.359348,84.852808,08:00-20:00,25
+437,Ludhiana Public Service Centre,Other Public Infrastructure,Punjab,Ludhiana,Ludhiana,"Sector 2, Ludhiana, Ludhiana, Punjab",30.89428,75.849863,09:00-18:00,145
+438,Amritsar Urban Primary Health Centre,Government Clinic,Punjab,Amritsar,Amritsar,"Sector 2, Amritsar, Amritsar, Punjab",31.609628,74.898044,08:00-20:00,27
+439,Jalandhar Municipal Parking Complex,Public Parking,Punjab,Jalandhar,Jalandhar,"Sector 10, Jalandhar, Jalandhar, Punjab",31.296657,75.547922,24x7,65
+440,Jaipur Community Rain Shelter,Community Shelter,Rajasthan,Jaipur,Jaipur,"Ward 28, Jaipur, Jaipur, Rajasthan",26.902518,75.780221,24x7,150
+441,Jodhpur Municipal Public Toilet Complex 2,Public Toilet,Rajasthan,Jodhpur,Jodhpur,"Ward 28, Jodhpur, Jodhpur, Rajasthan",26.215951,73.074145,06:00-22:00,50
+442,Udaipur Jal Jeevan Water Kiosk 2,Drinking Water Facility,Rajasthan,Udaipur,Udaipur,"Ward 17, Udaipur, Udaipur, Rajasthan",24.508169,73.692641,05:00-23:00,39
+443,Kota Government Higher Secondary School 2,Government School,Rajasthan,Kota,Kota,"Ward 4, Kota, Kota, Rajasthan",25.238566,75.901597,08:00-16:00,1069
+444,Chennai District Government Hospital,Government Hospital,Tamil Nadu,Chennai,Chennai,"Sector 21, Chennai, Chennai, Tamil Nadu",13.066874,80.305609,24x7,781
+445,Coimbatore Municipal Public Toilet Complex,Public Toilet,Tamil Nadu,Coimbatore,Coimbatore,"Sector 27, Coimbatore, Coimbatore, Tamil Nadu",11.041421,76.919412,06:00-22:00,32
+446,Madurai Urban Primary Health Centre 2,Government Clinic,Tamil Nadu,Madurai,Madurai,"Ward 23, Madurai, Madurai, Tamil Nadu",9.958169,78.074801,08:00-20:00,45
+447,Tiruchirappalli Municipal Parking Complex 3,Public Parking,Tamil Nadu,Tiruchirappalli,Tiruchirappalli,"Sector 31, Tiruchirappalli, Tiruchirappalli, Tamil Nadu",10.836273,78.670207,24x7,355
+448,Hyderabad District Government Hospital,Government Hospital,Telangana,Hyderabad,Hyderabad,"Sector 18, Hyderabad, Hyderabad, Telangana",17.339588,78.50044,24x7,499
+449,Warangal Municipal Public Toilet Complex 2,Public Toilet,Telangana,Warangal,Warangal,"Sector 6, Warangal, Warangal, Telangana",18.058649,79.588871,06:00-22:00,35
+450,Nizamabad Community Rain Shelter 2,Community Shelter,Telangana,Nizamabad,Nizamabad,"Ward 23, Nizamabad, Nizamabad, Telangana",18.647313,78.110354,24x7,54
+451,Lucknow Jal Jeevan Water Kiosk,Drinking Water Facility,Uttar Pradesh,Lucknow,Lucknow,"Ward 31, Lucknow, Lucknow, Uttar Pradesh",26.836549,80.959887,05:00-23:00,39
+452,Kanpur Urban Primary Health Centre 2,Government Clinic,Uttar Pradesh,Kanpur Nagar,Kanpur,"Ward 23, Kanpur, Kanpur Nagar, Uttar Pradesh",26.453215,80.298321,08:00-20:00,90
+453,Varanasi Government Higher Secondary School,Government School,Uttar Pradesh,Varanasi,Varanasi,"Ward 9, Varanasi, Varanasi, Uttar Pradesh",25.321165,82.910135,08:00-16:00,1040
+454,Agra Community Rain Shelter,Community Shelter,Uttar Pradesh,Agra,Agra,"Sector 9, Agra, Agra, Uttar Pradesh",27.272175,78.053244,24x7,99
+455,Noida District Government Hospital,Government Hospital,Uttar Pradesh,Gautam Buddh Nagar,Noida,"Ward 1, Noida, Gautam Buddh Nagar, Uttar Pradesh",28.443661,77.405323,24x7,467
+456,Dehradun District Government Hospital 2,Government Hospital,Uttarakhand,Dehradun,Dehradun,"Sector 31, Dehradun, Dehradun, Uttarakhand",30.316898,78.072147,24x7,260
+457,Haridwar Municipal Public Toilet Complex,Public Toilet,Uttarakhand,Haridwar,Haridwar,"Ward 22, Haridwar, Haridwar, Uttarakhand",29.947996,78.226292,06:00-22:00,51
+458,Kolkata District Government Hospital 2,Government Hospital,West Bengal,Kolkata,Kolkata,"Sector 37, Kolkata, Kolkata, West Bengal",22.719796,88.310238,24x7,758
+459,Howrah Jal Jeevan Water Kiosk,Drinking Water Facility,West Bengal,Howrah,Howrah,"Ward 20, Howrah, Howrah, West Bengal",22.627509,88.220355,05:00-23:00,8
+460,Siliguri State Bus Stand,Bus Station,West Bengal,Darjeeling,Siliguri,"Sector 18, Siliguri, Darjeeling, West Bengal",26.755935,88.396701,24x7,112
+461,Durgapur State Bus Stand 2,Bus Station,West Bengal,Paschim Bardhaman,Durgapur,"Sector 27, Durgapur, Paschim Bardhaman, West Bengal",23.53009,87.334437,24x7,714
+462,Puducherry Urban Primary Health Centre 2,Government Clinic,Puducherry,Puducherry,Puducherry,"Sector 39, Puducherry, Puducherry, Puducherry",11.906026,79.852448,08:00-20:00,90
+463,Visakhapatnam Railway Passenger Facility 3,Railway Facility,Andhra Pradesh,Visakhapatnam,Visakhapatnam,"Sector 20, Visakhapatnam, Visakhapatnam, Andhra Pradesh",17.646246,83.25755,24x7,932
+464,Vijayawada State Bus Stand 2,Bus Station,Andhra Pradesh,Krishna,Vijayawada,"Sector 31, Vijayawada, Krishna, Andhra Pradesh",16.448994,80.599278,24x7,247
+465,Guntur Government Higher Secondary School,Government School,Andhra Pradesh,Guntur,Guntur,"Sector 30, Guntur, Guntur, Andhra Pradesh",16.263569,80.49988,08:00-16:00,584
+466,Tirupati Railway Passenger Facility 2,Railway Facility,Andhra Pradesh,Tirupati,Tirupati,"Sector 27, Tirupati, Tirupati, Andhra Pradesh",13.647423,79.399316,24x7,201
+467,Itanagar District Government Hospital 3,Government Hospital,Arunachal Pradesh,Papum Pare,Itanagar,"Sector 35, Itanagar, Papum Pare, Arunachal Pradesh",27.159891,93.596831,24x7,743
+468,Guwahati Municipal Public Toilet Complex 2,Public Toilet,Assam,Kamrup Metropolitan,Guwahati,"Sector 37, Guwahati, Kamrup Metropolitan, Assam",26.156183,91.830325,06:00-22:00,42
+469,Dibrugarh Public Service Centre 2,Other Public Infrastructure,Assam,Dibrugarh,Dibrugarh,"Sector 15, Dibrugarh, Dibrugarh, Assam",27.471509,94.909632,09:00-18:00,12
+470,Silchar Municipal Public Toilet Complex,Public Toilet,Assam,Cachar,Silchar,"Sector 30, Silchar, Cachar, Assam",24.765995,92.784141,06:00-22:00,17
+471,Patna State Bus Stand 2,Bus Station,Bihar,Patna,Patna,"Sector 35, Patna, Patna, Bihar",25.540465,85.206385,24x7,503
+472,Gaya Public Service Centre 3,Other Public Infrastructure,Bihar,Gaya,Gaya,"Sector 23, Gaya, Gaya, Bihar",24.784256,84.908463,09:00-18:00,182
+473,Bhagalpur State Bus Stand,Bus Station,Bihar,Bhagalpur,Bhagalpur,"Ward 33, Bhagalpur, Bhagalpur, Bihar",25.260821,87.00756,24x7,782
+474,Raipur Municipal Parking Complex 2,Public Parking,Chhattisgarh,Raipur,Raipur,"Sector 39, Raipur, Raipur, Chhattisgarh",21.289377,81.613283,24x7,169
+475,Bilaspur Government Higher Secondary School,Government School,Chhattisgarh,Bilaspur,Bilaspur,"Sector 21, Bilaspur, Bilaspur, Chhattisgarh",22.123293,82.161074,08:00-16:00,1391
+476,New Delhi Community Rain Shelter,Community Shelter,Delhi,New Delhi,New Delhi,"Ward 25, New Delhi, New Delhi, Delhi",28.693618,77.248404,24x7,156
+477,Dwarka District Government Hospital,Government Hospital,Delhi,South West Delhi,Dwarka,"Ward 5, Dwarka, South West Delhi, Delhi",28.613467,77.014859,24x7,338
+478,Rohini Public Service Centre 4,Other Public Infrastructure,Delhi,North West Delhi,Rohini,"Sector 31, Rohini, North West Delhi, Delhi",28.757708,77.114142,09:00-18:00,200
+479,Panaji Jal Jeevan Water Kiosk,Drinking Water Facility,Goa,North Goa,Panaji,"Ward 23, Panaji, North Goa, Goa",15.433903,73.825618,05:00-23:00,27
+480,Margao Railway Passenger Facility,Railway Facility,Goa,South Goa,Margao,"Sector 39, Margao, South Goa, Goa",15.294215,73.983704,24x7,1174
+481,Ahmedabad Urban Primary Health Centre,Government Clinic,Gujarat,Ahmedabad,Ahmedabad,"Ward 27, Ahmedabad, Ahmedabad, Gujarat",23.07812,72.585413,08:00-20:00,44
+482,Surat State Bus Stand 2,Bus Station,Gujarat,Surat,Surat,"Ward 1, Surat, Surat, Gujarat",21.125025,72.863839,24x7,572
+483,Vadodara District Government Hospital 2,Government Hospital,Gujarat,Vadodara,Vadodara,"Ward 11, Vadodara, Vadodara, Gujarat",22.324208,73.267058,24x7,640
+484,Rajkot Community Rain Shelter 2,Community Shelter,Gujarat,Rajkot,Rajkot,"Ward 14, Rajkot, Rajkot, Gujarat",22.206779,70.800528,24x7,81
+485,Gurugram State Bus Stand 2,Bus Station,Haryana,Gurugram,Gurugram,"Sector 11, Gurugram, Gurugram, Haryana",28.424911,77.01549,24x7,275
+486,Faridabad District Government Hospital,Government Hospital,Haryana,Faridabad,Faridabad,"Ward 4, Faridabad, Faridabad, Haryana",28.382991,77.327345,24x7,560
+487,Panipat Community Rain Shelter 2,Community Shelter,Haryana,Panipat,Panipat,"Ward 3, Panipat, Panipat, Haryana",29.376728,77.0727,24x7,269
+488,Shimla Railway Passenger Facility,Railway Facility,Himachal Pradesh,Shimla,Shimla,"Ward 3, Shimla, Shimla, Himachal Pradesh",31.127867,77.184996,24x7,1144
+489,Dharamshala Municipal Public Toilet Complex,Public Toilet,Himachal Pradesh,Kangra,Dharamshala,"Ward 17, Dharamshala, Kangra, Himachal Pradesh",32.221659,76.294554,06:00-22:00,42
+490,Srinagar Municipal Public Toilet Complex 2,Public Toilet,Jammu and Kashmir,Srinagar,Srinagar,"Sector 30, Srinagar, Srinagar, Jammu and Kashmir",34.050613,74.753658,06:00-22:00,10
+491,Jammu Jal Jeevan Water Kiosk 3,Drinking Water Facility,Jammu and Kashmir,Jammu,Jammu,"Ward 19, Jammu, Jammu, Jammu and Kashmir",32.775452,74.798155,05:00-23:00,16
+492,Ranchi State Bus Stand 2,Bus Station,Jharkhand,Ranchi,Ranchi,"Sector 30, Ranchi, Ranchi, Jharkhand",23.371349,85.297793,24x7,508
+493,Jamshedpur Community Rain Shelter,Community Shelter,Jharkhand,East Singhbhum,Jamshedpur,"Ward 13, Jamshedpur, East Singhbhum, Jharkhand",22.791599,86.124653,24x7,210
+494,Dhanbad District Government Hospital 2,Government Hospital,Jharkhand,Dhanbad,Dhanbad,"Sector 5, Dhanbad, Dhanbad, Jharkhand",23.785072,86.438892,24x7,869
+495,Bengaluru State Bus Stand,Bus Station,Karnataka,Bengaluru Urban,Bengaluru,"Ward 19, Bengaluru, Bengaluru Urban, Karnataka",12.988085,77.553445,24x7,100
+496,Mysuru Government Higher Secondary School 2,Government School,Karnataka,Mysuru,Mysuru,"Sector 33, Mysuru, Mysuru, Karnataka",12.252294,76.664812,08:00-16:00,743
+497,Mangaluru Municipal Public Toilet Complex,Public Toilet,Karnataka,Dakshina Kannada,Mangaluru,"Sector 12, Mangaluru, Dakshina Kannada, Karnataka",12.994247,74.929061,06:00-22:00,56
+498,Hubballi Public Service Centre 2,Other Public Infrastructure,Karnataka,Dharwad,Hubballi,"Ward 14, Hubballi, Dharwad, Karnataka",15.379032,75.113764,09:00-18:00,16
+499,Thiruvananthapuram Community Rain Shelter 2,Community Shelter,Kerala,Thiruvananthapuram,Thiruvananthapuram,"Sector 29, Thiruvananthapuram, Thiruvananthapuram, Kerala",8.597997,76.950612,24x7,240
+500,Kochi Jal Jeevan Water Kiosk 2,Drinking Water Facility,Kerala,Ernakulam,Kochi,"Ward 39, Kochi, Ernakulam, Kerala",9.965443,76.251411,05:00-23:00,18
+501,Kozhikode District Government Hospital 2,Government Hospital,Kerala,Kozhikode,Kozhikode,"Sector 24, Kozhikode, Kozhikode, Kerala",11.182001,75.759772,24x7,467
+502,Bhopal State Bus Stand 2,Bus Station,Madhya Pradesh,Bhopal,Bhopal,"Sector 8, Bhopal, Bhopal, Madhya Pradesh",23.243715,77.427464,24x7,144
+503,Indore Railway Passenger Facility 2,Railway Facility,Madhya Pradesh,Indore,Indore,"Ward 16, Indore, Indore, Madhya Pradesh",22.728134,75.810096,24x7,720
+504,Jabalpur Community Rain Shelter 4,Community Shelter,Madhya Pradesh,Jabalpur,Jabalpur,"Sector 23, Jabalpur, Jabalpur, Madhya Pradesh",23.151529,79.961613,24x7,81
+505,Gwalior District Government Hospital 2,Government Hospital,Madhya Pradesh,Gwalior,Gwalior,"Sector 34, Gwalior, Gwalior, Madhya Pradesh",26.301078,78.200285,24x7,283
+506,Mumbai Railway Passenger Facility,Railway Facility,Maharashtra,Mumbai City,Mumbai,"Ward 25, Mumbai, Mumbai City, Maharashtra",19.03566,72.824699,24x7,411
+507,Pune Jal Jeevan Water Kiosk,Drinking Water Facility,Maharashtra,Pune,Pune,"Ward 11, Pune, Pune, Maharashtra",18.492791,73.896342,05:00-23:00,40
+508,Nagpur District Government Hospital 2,Government Hospital,Maharashtra,Nagpur,Nagpur,"Sector 38, Nagpur, Nagpur, Maharashtra",21.135169,79.045692,24x7,696
+509,Nashik District Government Hospital 2,Government Hospital,Maharashtra,Nashik,Nashik,"Ward 36, Nashik, Nashik, Maharashtra",19.969554,73.747278,24x7,124
+510,Aurangabad Urban Primary Health Centre 3,Government Clinic,Maharashtra,Chhatrapati Sambhajinagar,Aurangabad,"Ward 32, Aurangabad, Chhatrapati Sambhajinagar, Maharashtra",19.934895,75.379086,08:00-20:00,115
+511,Bhubaneswar Jal Jeevan Water Kiosk 2,Drinking Water Facility,Odisha,Khordha,Bhubaneswar,"Ward 30, Bhubaneswar, Khordha, Odisha",20.308496,85.883941,05:00-23:00,5
+512,Cuttack Municipal Public Toilet Complex,Public Toilet,Odisha,Cuttack,Cuttack,"Sector 18, Cuttack, Cuttack, Odisha",20.434455,85.855037,06:00-22:00,32
+513,Rourkela District Government Hospital,Government Hospital,Odisha,Sundargarh,Rourkela,"Sector 10, Rourkela, Sundargarh, Odisha",22.273588,84.865539,24x7,460
+514,Ludhiana Municipal Parking Complex,Public Parking,Punjab,Ludhiana,Ludhiana,"Ward 12, Ludhiana, Ludhiana, Punjab",30.90136,75.892978,24x7,366
+515,Amritsar State Bus Stand,Bus Station,Punjab,Amritsar,Amritsar,"Ward 29, Amritsar, Amritsar, Punjab",31.597696,74.897128,24x7,381
+516,Jalandhar State Bus Stand 2,Bus Station,Punjab,Jalandhar,Jalandhar,"Sector 26, Jalandhar, Jalandhar, Punjab",31.365086,75.56009,24x7,720
+517,Jaipur Municipal Public Toilet Complex 2,Public Toilet,Rajasthan,Jaipur,Jaipur,"Sector 8, Jaipur, Jaipur, Rajasthan",26.963227,75.772831,06:00-22:00,24
+518,Jodhpur Community Rain Shelter 2,Community Shelter,Rajasthan,Jodhpur,Jodhpur,"Sector 22, Jodhpur, Jodhpur, Rajasthan",26.138068,73.006825,24x7,130
+519,Udaipur Public Service Centre 2,Other Public Infrastructure,Rajasthan,Udaipur,Udaipur,"Sector 10, Udaipur, Udaipur, Rajasthan",24.580685,73.708973,09:00-18:00,63
+520,Kota Municipal Public Toilet Complex,Public Toilet,Rajasthan,Kota,Kota,"Sector 31, Kota, Kota, Rajasthan",25.252788,75.876065,06:00-22:00,27

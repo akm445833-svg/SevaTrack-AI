@@ -1,0 +1,54 @@
+"""Facility ORM model."""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy import DateTime, Float, Index, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.models.base import Base
+from app.utils.dates import utcnow
+
+if TYPE_CHECKING:
+    from app.models.complaint import Complaint
+    from app.models.maintenance import MaintenanceRecord
+    from app.models.operational import OperationalRecord
+    from app.models.prediction import Prediction
+
+
+class Facility(Base):
+    __tablename__ = "facilities"
+    __table_args__ = (
+        Index("ix_facilities_state_district", "state", "district"),
+        Index("ix_facilities_type", "facility_type"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    facility_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    facility_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    state: Mapped[str] = mapped_column(String(80), nullable=False)
+    district: Mapped[str] = mapped_column(String(120), nullable=False)
+    city: Mapped[str] = mapped_column(String(120), nullable=False)
+    address: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    latitude: Mapped[float] = mapped_column(Float, nullable=False)
+    longitude: Mapped[float] = mapped_column(Float, nullable=False)
+    operating_hours: Mapped[str] = mapped_column(String(80), nullable=False, default="24x7")
+    total_capacity: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+    operational_records: Mapped[list["OperationalRecord"]] = relationship(
+        back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
+    )
+    maintenance_records: Mapped[list["MaintenanceRecord"]] = relationship(
+        back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
+    )
+    complaints: Mapped[list["Complaint"]] = relationship(
+        back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
+    )
+    predictions: Mapped[list["Prediction"]] = relationship(
+        back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
+    )

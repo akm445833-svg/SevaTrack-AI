@@ -1,0 +1,16 @@
+{
+  "disclaimer":"All records in this dataset are synthetically generated for demonstration and academic purposes. They do not represent real government facilities or live operational status.",
+  "seed":42,
+  "generated_at":"2026-11-21T18:07:13.718239+00:00",
+  "date_range":[
+    "2026-05-25",
+    "2026-11-20"
+  ],
+  "facilities":520,
+  "states":25,
+  "districts":77,
+  "operational_records":92448,
+  "maintenance_records":1942,
+  "complaints":6081,
+  "synthetic_ratio":1.0
+}

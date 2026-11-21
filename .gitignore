@@ -1,0 +1,50 @@
+# --- Secrets / environment -------------------------------------------------
+.env
+.env.*
+!.env.example
+
+# --- Python ----------------------------------------------------------------
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# --- Databases -------------------------------------------------------------
+*.db
+*.sqlite
+*.sqlite3
+backend/sevatrack.db
+
+# --- Machine learning artifacts -------------------------------------------
+ml/data/processed/
+ml/saved_models/
+# The served model bundle is committed so the API can run without retraining.
+!backend/app/ml/models/model_bundle.joblib
+
+# --- Node / frontend -------------------------------------------------------
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+frontend/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Tooling / OS ----------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+
+# --- Deployment / local ----------------------------------------------------
+.render/
+.vercel/
+tmp/

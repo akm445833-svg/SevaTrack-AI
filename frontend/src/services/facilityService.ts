@@ -1,0 +1,112 @@
+import type {
+  Facility,
+  FacilityDetail,
+  FacilityFiltersMeta,
+  FacilityFormValues,
+  FacilityHistory,
+  FacilityListResponse,
+  OperationalRecord,
+} from "@/types/api";
+import { api } from "./api";
+
+export interface FacilityQuery {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  state?: string;
+  district?: string;
+  facility_type?: string;
+  sort?: "name" | "state" | "reliability" | "risk" | "availability";
+}
+
+export async function listFacilities(query: FacilityQuery = {}): Promise<FacilityListResponse> {
+  const params = Object.fromEntries(
+    Object.entries(query).filter(([, value]) => value !== undefined && value !== "" && value !== null),
+  );
+  const { data } = await api.get<FacilityListResponse>("/api/v1/facilities", { params });
+  return data;
+}
+
+export async function fetchFilterMeta(): Promise<FacilityFiltersMeta> {
+  const { data } = await api.get<FacilityFiltersMeta>("/api/v1/facilities/meta/filters");
+  return data;
+}
+
+export async function getFacility(facilityId: number): Promise<FacilityDetail> {
+  const { data } = await api.get<FacilityDetail>(`/api/v1/facilities/${facilityId}`);
+  return data;
+}
+
+export async function getFacilityHistory(facilityId: number, days = 120): Promise<FacilityHistory> {
+  const { data } = await api.get<FacilityHistory>(`/api/v1/facilities/${facilityId}/history`, {
+    params: { days },
+  });
+  return data;
+}
+
+export async function createFacility(values: FacilityFormValues): Promise<Facility> {
+  const { data } = await api.post<Facility>("/api/v1/facilities", values);
+  return data;
+}
+
+export async function updateFacility(
+  facilityId: number,
+  values: Partial<FacilityFormValues>,
+): Promise<FacilityDetail> {
+  const { data } = await api.put<FacilityDetail>(`/api/v1/facilities/${facilityId}`, values);
+  return data;
+}
+
+export async function deleteFacility(facilityId: number): Promise<{ message: string }> {
+  const { data } = await api.delete<{ message: string }>(`/api/v1/facilities/${facilityId}`);
+  return data;
+}
+
+export interface OperationalRecordPayload {
+  recorded_at: string;
+  operational_status: string;
+  uptime_hours: number;
+  downtime_hours: number;
+  utilization_rate: number;
+  data_source?: string;
+}
+
+export interface OperationalRecordResponse {
+  record: OperationalRecord;
+  prediction_refreshed: boolean;
+  message: string;
+}
+
+export async function addOperationalRecord(
+  facilityId: number,
+  payload: OperationalRecordPayload,
+): Promise<OperationalRecordResponse> {
+  const { data } = await api.post<OperationalRecordResponse>(
+    `/api/v1/facilities/${facilityId}/records`,
+    payload,
+  );
+  return data;
+}
+
+export async function listOperationalRecords(
+  facilityId: number,
+  limit = 60,
+): Promise<OperationalRecord[]> {
+  const { data } = await api.get<OperationalRecord[]>(`/api/v1/facilities/${facilityId}/records`, {
+    params: { limit },
+  });
+  return data;
+}
+
+export async function fetchAllFacilitiesForMap(maxFacilities = 600): Promise<Facility[]> {
+  const pageSize = 100;
+  const facilities: Facility[] = [];
+  let page = 1;
+  while (facilities.length < maxFacilities) {
+    const response = await listFacilities({ page, page_size: pageSize, sort: "risk" });
+    facilities.push(...response.items);
+    if (page >= response.pages || response.items.length === 0) break;
+    page += 1;
+  }
+  return facilities.slice(0, maxFacilities);
+}

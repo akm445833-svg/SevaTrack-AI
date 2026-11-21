@@ -1,0 +1,110 @@
+import { Component, type ErrorInfo, type ReactNode } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { PublicLayout } from "@/layouts/PublicLayout";
+import { AppLayout } from "@/layouts/AppLayout";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { Spinner } from "@/components/Feedback";
+import { LandingPage } from "@/pages/LandingPage";
+import { LoginPage } from "@/pages/LoginPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+import { CitizenDashboard } from "@/pages/CitizenDashboard";
+import { FacilityExplorer } from "@/pages/FacilityExplorer";
+import { FacilityDetail } from "@/pages/FacilityDetail";
+import { AnalyticsPage } from "@/pages/AnalyticsPage";
+import { MapPage } from "@/pages/MapPage";
+import { AdminPage } from "@/pages/AdminPage";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function AdaptiveLayout() {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="container-page py-20">
+        <Spinner label="Loading SevaTrack AI…" />
+      </div>
+    );
+  }
+  return user ? <AppLayout /> : <PublicLayout />;
+}
+
+class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("SevaTrack UI error", error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="grid min-h-screen place-items-center bg-slate-50 px-4">
+          <div className="card-pad max-w-md text-center">
+            <h1 className="text-lg font-bold text-slate-900">Something unexpected happened</h1>
+            <p className="mt-2 text-sm text-slate-600">
+              The interface hit an error. Reload the page to continue. If it persists, check that the SevaTrack
+              API is running.
+            </p>
+            <button type="button" className="btn-primary mt-5" onClick={() => window.location.reload()}>
+              Reload application
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <AuthProvider>
+          <ScrollToTop />
+          <Routes>
+            <Route element={<PublicLayout />}>
+              <Route index element={<LandingPage />} />
+              <Route path="login" element={<LoginPage />} />
+              <Route path="register" element={<RegisterPage />} />
+            </Route>
+
+            <Route element={<AdaptiveLayout />}>
+              <Route path="facilities" element={<FacilityExplorer />} />
+              <Route path="facilities/:facilityId" element={<FacilityDetail />} />
+              <Route path="map" element={<MapPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="dashboard" element={<CitizenDashboard />} />
+              </Route>
+            </Route>
+
+            <Route element={<ProtectedRoute adminOnly />}>
+              <Route element={<AppLayout />}>
+                <Route path="admin" element={<AdminPage />} />
+              </Route>
+            </Route>
+
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </AuthProvider>
+      </BrowserRouter>
+    </AppErrorBoundary>
+  );
+}

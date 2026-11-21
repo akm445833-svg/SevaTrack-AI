@@ -1,0 +1,147 @@
+"""FastAPI application entry point for SevaTrack AI."""
+from __future__ import annotations
+
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from app.api.routes import admin, auth, dashboard, data, facilities, predictions
+from app.core.config import settings
+from app.core.logging import configure_logging
+from app.database.session import engine, init_db
+from app.ml.model_store import ModelUnavailableError, model_store
+from app.services.prediction_service import PredictionError
+from app.services.seed import seed_if_empty
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    configure_logging()
+    logger.info("Starting %s (%s)", settings.app_name, settings.environment)
+    if settings.environment != "development" and settings.secret_key.startswith("dev-only"):
+        logger.warning("SECRET_KEY is still the development default - configure a secure value")
+    init_db()
+    if model_store.is_available():
+        summary = model_store.summary() or {}
+        logger.info("Prediction models loaded: version=%s", summary.get("version", "unknown"))
+    else:
+        logger.warning("Prediction models unavailable: %s", model_store.error)
+    if settings.seed_on_startup:
+        seed_if_empty()
+    yield
+    logger.info("Shutting down %s", settings.app_name)
+
+
+app = FastAPI(
+    title="SevaTrack AI API",
+    description=(
+        "AI-based public facility availability and reliability prediction system. "
+        "All facility data is synthetic demonstration data, not live government status."
+    ),
+    version=settings.version,
+    lifespan=lifespan,
+    contact={"name": "SevaTrack AI", "email": settings.admin_email},
+    license_info={"name": "MIT"},
+    openapi_tags=[
+        {"name": "Authentication", "description": "JWT registration and login"},
+        {"name": "Facilities", "description": "Browse, search and administer facilities"},
+        {"name": "Predictions", "description": "Availability, reliability and failure-risk inference"},
+        {"name": "Dashboard", "description": "Citizen dashboard and AI analytics aggregates"},
+        {"name": "Administrator", "description": "Administrator-only monitoring endpoints"},
+        {"name": "Data", "description": "Data quality and dataset statistics"},
+    ],
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    # Local dev servers may pick any port when 5173 is occupied.
+    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+api_prefix = settings.api_v1_prefix
+app.include_router(auth.router, prefix=api_prefix)
+app.include_router(facilities.router, prefix=api_prefix)
+app.include_router(predictions.router, prefix=api_prefix)
+app.include_router(dashboard.router, prefix=api_prefix)
+app.include_router(admin.router, prefix=api_prefix)
+app.include_router(data.router, prefix=api_prefix)
+
+
+@app.exception_handler(PredictionError)
+async def prediction_error_handler(request: Request, exc: PredictionError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(ModelUnavailableError)
+async def model_error_handler(request: Request, exc: ModelUnavailableError) -> JSONResponse:
+    return JSONResponse(status_code=503, content={"detail": str(exc)})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = [
+        {"loc": list(error.get("loc", [])), "msg": error.get("msg", "Invalid value")}
+        for error in exc.errors()
+    ]
+    first = errors[0]["msg"] if errors else "Invalid request"
+    return JSONResponse(status_code=422, content={"detail": first, "errors": errors})
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+
+
+@app.get("/", tags=["Health"])
+def root() -> dict:
+    return {
+        "name": settings.app_name,
+        "version": settings.version,
+        "motto": "Track Services. Predict Availability. Improve Reliability.",
+        "docs": "/docs",
+        "health": "/health",
+        "disclaimer": (
+            "All facility records are synthetic demonstration data. Predictions are model "
+            "estimates, not verified live status."
+        ),
+    }
+
+
+@app.get("/health", tags=["Health"])
+def health() -> dict:
+    database_ok = True
+    database_error = None
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+    except Exception as exc:  # pragma: no cover - connection failures
+        database_ok = False
+        database_error = str(exc)
+
+    models_available = model_store.is_available()
+    models_summary = model_store.summary() or {}
+    status = "healthy" if database_ok and models_available else "degraded"
+    payload = {
+        "status": status,
+        "version": settings.version,
+        "environment": settings.environment,
+        "database": {"status": "connected" if database_ok else "error", "error": database_error},
+        "models": {
+            "status": "loaded" if models_available else "unavailable",
+            "version": models_summary.get("version"),
+            "error": model_store.error,
+        },
+    }
+    return payload
