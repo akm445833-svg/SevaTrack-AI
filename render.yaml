@@ -11,8 +11,9 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      # Keep in sync with backend/.python-version; this env var takes precedence.
       - key: PYTHON_VERSION
-        value: "3.12.7"
+        value: "3.12.11"
       - key: ENVIRONMENT
         value: production
       - key: DATABASE_URL
