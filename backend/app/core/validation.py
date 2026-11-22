@@ -10,6 +10,21 @@ from dataclasses import dataclass, field
 from app.core.config import Settings
 
 _DEV_SECRET_MARKER = "dev-only"
+# Substrings that mark a secret as a sample value rather than a deployed one.
+_PLACEHOLDER_MARKERS = (
+    "change-me",
+    "changeme",
+    "placeholder",
+    "replace-me",
+    "example",
+    "your-secret",
+    "secret-key",
+    "not-used-in-production",
+    "not-for-production",
+    "ci-only",
+    "ci-admin",
+)
+_WEAK_SECRETS = {"secret", "supersecret", "mysecret", "password", "testing", "test"}
 _WEAK_ADMIN_PASSWORDS = {
     "admin@12345",
     "admin@123",
@@ -32,9 +47,36 @@ class EnvironmentReport:
         return not self.errors
 
 
+def _is_placeholder(value: str) -> bool:
+    lowered = (value or "").strip().lower()
+    return any(marker in lowered for marker in _PLACEHOLDER_MARKERS)
+
+
 def _weak_admin_password(password: str) -> bool:
     candidate = (password or "").strip()
-    return candidate.lower() in _WEAK_ADMIN_PASSWORDS or len(candidate) < 12
+    return (
+        candidate.lower() in _WEAK_ADMIN_PASSWORDS
+        or len(candidate) < 12
+        or _is_placeholder(candidate)
+    )
+
+
+def _secret_key_problem(secret: str) -> str | None:
+    candidate = (secret or "").strip()
+    if not candidate:
+        return "SECRET_KEY is not set; configure a unique production secret"
+    if _is_placeholder(candidate) or candidate.lower().startswith(_DEV_SECRET_MARKER):
+        return (
+            "SECRET_KEY is the development default or a placeholder; "
+            "configure a unique production secret"
+        )
+    if candidate.lower() in _WEAK_SECRETS:
+        return "SECRET_KEY is a known weak value; configure a unique production secret"
+    if len(candidate) < 32:
+        return "SECRET_KEY should be at least 32 characters"
+    if len(set(candidate)) < 8:
+        return "SECRET_KEY has too little entropy; configure a unique random secret"
+    return None
 
 
 def validate_environment(settings: Settings) -> EnvironmentReport:
@@ -47,14 +89,15 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
         else:
             report.warnings.append(message)
 
-    secret = settings.secret_key or ""
-    if secret.startswith(_DEV_SECRET_MARKER):
-        problem("SECRET_KEY is the development default; configure a unique production secret")
-    elif len(secret) < 32:
-        problem("SECRET_KEY should be at least 32 characters")
+    secret_problem = _secret_key_problem(settings.secret_key or "")
+    if secret_problem:
+        problem(secret_problem)
 
     if _weak_admin_password(settings.admin_password):
-        problem("ADMIN_PASSWORD is a known default or shorter than 12 characters")
+        problem(
+            "ADMIN_PASSWORD is a known default, a placeholder, or shorter than "
+            "12 characters"
+        )
 
     if "*" in settings.cors_origin_list:
         # Invalid with credentialed CORS and dangerous even without credentials.
