@@ -16,6 +16,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 ROOT_DIR = BACKEND_DIR.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
+from app.core.config import get_settings  # noqa: E402
+from app.core.validation import validate_environment  # noqa: E402
 from app.database.session import SessionLocal, init_db  # noqa: E402
 from app.services.seed import dataset_available, seed_database  # noqa: E402
 
@@ -31,6 +33,14 @@ def main() -> None:
     parser.add_argument("--generate", action="store_true", help="Generate the CSV dataset if missing")
     parser.add_argument("--reset", action="store_true", help="Delete existing facility data first")
     args = parser.parse_args()
+
+    # Refuse before any database write: seeding creates the bootstrap admin, so an
+    # unsafe production configuration must never reach ensure_admin().
+    report = validate_environment(get_settings())
+    if report.errors:
+        raise SystemExit(
+            "Refusing to seed: unsafe configuration:\n- " + "\n- ".join(report.errors)
+        )
 
     if not dataset_available():
         if args.generate:
