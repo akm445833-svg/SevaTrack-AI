@@ -10,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core.constants import SYNTHETIC_SOURCE_NAME
+from app.core.rate_limit import reset_rate_limits
 from app.core.security import create_access_token, hash_password
 from app.database.session import get_db
 from app.main import app
@@ -22,6 +23,7 @@ from app.models import (
     User,
 )
 from app.services.prediction_service import build_snapshot
+from app.services.geo_service import reset_geocoding_state
 
 
 def build_session_factory():
@@ -172,8 +174,12 @@ def client(session_factory):
             session.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    reset_rate_limits()
+    reset_geocoding_state()
     with TestClient(app) as test_client:
         yield test_client
+    reset_rate_limits()
+    reset_geocoding_state()
     app.dependency_overrides.clear()
 
 

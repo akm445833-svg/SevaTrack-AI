@@ -17,6 +17,7 @@ from app.models import (
     User,
 )
 from app.services.dashboard_service import latest_prediction_subquery
+from app.services.geo_service import haversine_km
 
 
 def prediction_summary(prediction: Prediction | None) -> dict | None:
@@ -122,6 +123,70 @@ def list_facilities(
 
     pages = max(1, (total + page_size - 1) // page_size)
     return items, int(total), pages
+
+
+def nearby_facilities(
+    db: Session,
+    *,
+    latitude: float,
+    longitude: float,
+    radius_km: float,
+    limit: int = 20,
+    facility_type: str | None = None,
+    availability: str | None = None,
+    search: str | None = None,
+) -> list[dict]:
+    """Facilities within ``radius_km`` of a point, nearest first.
+
+    Distances are great-circle estimates from stored coordinates. The
+    availability filter uses the latest stored prediction (>= 50% is
+    "available"); facilities without a prediction only appear when no
+    availability filter is requested or ``unknown`` is selected.
+    """
+    filters = []
+    if facility_type:
+        filters.append(Facility.facility_type == facility_type)
+    if search:
+        like = f"%{search.strip()}%"
+        filters.append(
+            Facility.facility_name.ilike(like)
+            | Facility.city.ilike(like)
+            | Facility.district.ilike(like)
+        )
+
+    latest = latest_prediction_subquery(db)
+    rows = (
+        db.query(Facility, Prediction)
+        .outerjoin(latest, Facility.id == latest.c.facility_id)
+        .outerjoin(Prediction, Prediction.id == latest.c.prediction_id)
+        .filter(*filters)
+        .all()
+    )
+
+    results: list[dict] = []
+    for facility, prediction in rows:
+        if facility.latitude is None or facility.longitude is None:
+            continue
+        distance = haversine_km(latitude, longitude, facility.latitude, facility.longitude)
+        if distance > radius_km:
+            continue
+        probability = prediction.availability_probability if prediction else None
+        if availability == "unknown":
+            if probability is not None:
+                continue
+        elif availability == "available":
+            if probability is None or probability < 50:
+                continue
+        elif availability == "unavailable":
+            if probability is None or probability >= 50:
+                continue
+        payload = facility_dict(facility)
+        payload["latest_prediction"] = prediction_summary(prediction)
+        payload["distance_km"] = round(distance, 2)
+        results.append(payload)
+
+    results.sort(key=lambda item: (item["distance_km"], item["facility_name"]))
+    return results[:limit]
 
 
 def get_facility_detail(db: Session, facility_id: int) -> dict | None:

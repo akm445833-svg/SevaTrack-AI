@@ -1,12 +1,29 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Filter, Map as MapIcon, MapPin, Search, ShieldAlert } from "lucide-react";
+import {
+  AlertTriangle,
+  Crosshair,
+  Filter,
+  LocateFixed,
+  Map as MapIcon,
+  MapPin,
+  Search,
+  ShieldAlert,
+} from "lucide-react";
 import { useFetch } from "@/hooks/useFetch";
-import { fetchAllFacilitiesForMap, fetchFilterMeta } from "@/services/facilityService";
-import { IndiaMap } from "@/components/IndiaMap";
+import {
+  fetchAllFacilitiesForMap,
+  fetchFilterMeta,
+  listNearbyFacilities,
+} from "@/services/facilityService";
+import { searchPlaces } from "@/services/geoService";
+import { extractErrorMessage } from "@/services/api";
+import { IndiaMap, type MapFocus, type MapUserLocation } from "@/components/IndiaMap";
 import { ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
 import { RiskBadge } from "@/components/Badge";
 import { ORIGIN_LABELS } from "@/components/Provenance";
+import { MAP_PROVIDER_LABEL } from "@/utils/mapConfig";
+import { availabilityBucket, formatDistance } from "@/utils/geo";
 import {
   formatDecimal,
   formatNumber,
@@ -14,6 +31,14 @@ import {
   normalizeRisk,
   RISK_MARKER_COLORS,
 } from "@/utils/format";
+import type { AvailabilityFilter, Facility, PlaceSearchResult } from "@/types/api";
+
+type LocationState = "idle" | "requesting" | "granted" | "denied" | "error";
+type PlaceState = "idle" | "loading" | "empty" | "error";
+
+function hasCoordinates(facility: Facility): boolean {
+  return Number.isFinite(facility.latitude) && Number.isFinite(facility.longitude);
+}
 
 export function MapPage() {
   const facilities = useFetch(() => fetchAllFacilitiesForMap(600), []);
@@ -24,6 +49,63 @@ export function MapPage() {
   const [state, setState] = useState("");
   const [origin, setOrigin] = useState("");
   const [verification, setVerification] = useState("");
+  const [availability, setAvailability] = useState<AvailabilityFilter | "">("");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [focus, setFocus] = useState<MapFocus | null>(null);
+  const [userLocation, setUserLocation] = useState<MapUserLocation | null>(null);
+  const [locationState, setLocationState] = useState<LocationState>("idle");
+  const [locationMessage, setLocationMessage] = useState("");
+  const [radiusKm, setRadiusKm] = useState(25);
+  const [placeQuery, setPlaceQuery] = useState("");
+  const [placeResults, setPlaceResults] = useState<PlaceSearchResult[]>([]);
+  const [placeState, setPlaceState] = useState<PlaceState>("idle");
+  const [placeError, setPlaceError] = useState("");
+  const [placeLabel, setPlaceLabel] = useState("");
+
+  const nearby = useFetch(
+    () =>
+      listNearbyFacilities({
+        latitude: userLocation!.latitude,
+        longitude: userLocation!.longitude,
+        radius_km: radiusKm,
+        limit: 12,
+        facility_type: type || undefined,
+        availability: availability || undefined,
+      }),
+    [userLocation?.latitude, userLocation?.longitude, radiusKm, type, availability],
+    { enabled: Boolean(userLocation) },
+  );
+
+  useEffect(() => {
+    const query = placeQuery.trim();
+    if (query.length < 2) {
+      setPlaceResults([]);
+      setPlaceState("idle");
+      setPlaceError("");
+      return;
+    }
+    let cancelled = false;
+    setPlaceState("loading");
+    setPlaceError("");
+    const timer = window.setTimeout(() => {
+      searchPlaces(query, 5)
+        .then((response) => {
+          if (cancelled) return;
+          setPlaceResults(response.results);
+          setPlaceState(response.results.length ? "idle" : "empty");
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          setPlaceResults([]);
+          setPlaceError(extractErrorMessage(error));
+          setPlaceState("error");
+        });
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [placeQuery]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -34,6 +116,12 @@ export function MapPage() {
       if (verification && facility.verification_status !== verification) return false;
       if (risk && normalizeRisk(facility.latest_prediction?.risk_category) !== risk) return false;
       if (
+        availability &&
+        availabilityBucket(facility.latest_prediction?.availability_probability) !== availability
+      ) {
+        return false;
+      }
+      if (
         term &&
         !facility.facility_name.toLowerCase().includes(term) &&
         !facility.city.toLowerCase().includes(term)
@@ -42,7 +130,22 @@ export function MapPage() {
       }
       return true;
     });
-  }, [facilities.data, type, risk, state, origin, verification, search]);
+  }, [facilities.data, type, risk, state, origin, verification, availability, search]);
+
+  const mappable = useMemo(() => filtered.filter(hasCoordinates), [filtered]);
+  const withoutCoordinates = filtered.length - mappable.length;
+  const selected = useMemo(
+    () => (facilities.data ?? []).find((facility) => facility.id === selectedId) ?? null,
+    [facilities.data, selectedId],
+  );
+
+  const nearbyDistances = useMemo(() => {
+    const distances: Record<number, number> = {};
+    for (const facility of nearby.data ?? []) {
+      distances[facility.id] = facility.distance_km;
+    }
+    return distances;
+  }, [nearby.data]);
 
   const averageReliability = useMemo(() => {
     const values = filtered
@@ -57,6 +160,83 @@ export function MapPage() {
     return level === "High" || level === "Critical";
   }).length;
 
+  function selectFacility(facility: Facility, zoom = 11) {
+    setSelectedId(facility.id);
+    setFocus({
+      latitude: facility.latitude,
+      longitude: facility.longitude,
+      zoom,
+      key: Date.now(),
+    });
+  }
+
+  function handleMapSelect(facility: Facility) {
+    setSelectedId(facility.id);
+    const element = document.getElementById(`map-facility-${facility.id}`);
+    if (element && typeof element.scrollIntoView === "function") {
+      element.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function selectPlace(place: PlaceSearchResult) {
+    setPlaceResults([]);
+    setPlaceState("idle");
+    setPlaceError("");
+    setPlaceLabel(place.display_name);
+    setFocus({
+      latitude: place.latitude,
+      longitude: place.longitude,
+      zoom: 12,
+      key: Date.now(),
+    });
+  }
+
+  function requestLocation() {
+    if (!navigator.geolocation) {
+      setLocationState("error");
+      setLocationMessage("This browser does not expose location services.");
+      return;
+    }
+    setLocationState("requesting");
+    setLocationMessage("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const next: MapUserLocation = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          accuracy: position.coords.accuracy,
+        };
+        setUserLocation(next);
+        setLocationState("granted");
+        setLocationMessage(
+          position.coords.accuracy
+            ? `Using your approximate location (±${Math.round(position.coords.accuracy)} m).`
+            : "Using your approximate location.",
+        );
+        setFocus({
+          latitude: next.latitude,
+          longitude: next.longitude,
+          zoom: 11,
+          key: Date.now(),
+        });
+      },
+      (error) => {
+        if (error.code === 1 || error.code === error.PERMISSION_DENIED) {
+          setLocationState("denied");
+          setLocationMessage(
+            "Location permission was denied. You can still search for a city or browse the map.",
+          );
+        } else {
+          setLocationState("error");
+          setLocationMessage(
+            "Your location could not be determined. Try again or search for a city.",
+          );
+        }
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 },
+    );
+  }
+
   if (facilities.loading) return <Spinner label="Loading facility coordinates…" />;
   if (facilities.error) return <ErrorState message={facilities.error} onRetry={facilities.refetch} />;
 
@@ -64,7 +244,9 @@ export function MapPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-slate-500">Leaflet · OpenStreetMap · {formatNumber(filtered.length)} facilities shown</p>
+          <p className="text-sm text-slate-500">
+            Leaflet · {MAP_PROVIDER_LABEL} · {formatNumber(filtered.length)} facilities shown
+          </p>
           <h2 className="mt-1 flex items-center gap-2 text-2xl font-bold tracking-tight text-slate-900">
             <MapIcon className="h-6 w-6 text-brand-700" aria-hidden="true" />
             India Facility Map
@@ -83,8 +265,9 @@ export function MapPage() {
       </div>
 
       <InlineNotice tone="warning" icon={ShieldAlert}>
-        Markers show <strong>predicted</strong> 7-day failure risk and availability from the latest model
-        snapshots. This map does not display verified live facility status.
+        Markers show <strong>predicted</strong> 7-day failure risk and availability from the latest
+        model snapshots. This map does not display verified live facility status, and nearby
+        distances are straight-line estimates from stored coordinates.
       </InlineNotice>
 
       <div className="grid gap-5 lg:grid-cols-4">
@@ -95,11 +278,68 @@ export function MapPage() {
               Map filters
             </h3>
             <div>
-              <label htmlFor="map-search" className="label">
-                Search
+              <label htmlFor="map-place-search" className="label">
+                Find a city or area
               </label>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="map-place-search"
+                  type="search"
+                  className="input pl-9"
+                  placeholder="e.g. Pune, Maharashtra"
+                  autoComplete="off"
+                  value={placeQuery}
+                  onChange={(event) => setPlaceQuery(event.target.value)}
+                />
+                {placeState === "loading" ? (
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
+                    Searching…
+                  </span>
+                ) : null}
+              </div>
+              {placeError ? <p className="mt-1 text-xs text-red-600">{placeError}</p> : null}
+              {placeState === "empty" ? (
+                <p className="mt-1 text-xs text-slate-500">No places matched that search.</p>
+              ) : null}
+              {placeResults.length ? (
+                <ul className="mt-1 max-h-44 overflow-y-auto rounded-lg border border-slate-200 bg-white text-xs shadow-sm">
+                  {placeResults.map((place, index) => (
+                    <li key={`${place.latitude}-${place.longitude}-${index}`}>
+                      <button
+                        type="button"
+                        onClick={() => selectPlace(place)}
+                        className="block w-full px-3 py-2 text-left hover:bg-slate-50"
+                      >
+                        <span className="font-medium text-slate-800">
+                          {place.name ?? place.display_name.split(",")[0]}
+                        </span>
+                        <span className="block text-[11px] text-slate-500">{place.display_name}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {placeLabel ? (
+                <p className="mt-1 text-[11px] text-slate-500">Centred on: {placeLabel}</p>
+              ) : null}
+              <p className="mt-1 text-[11px] text-slate-400">
+                Search results come from {MAP_PROVIDER_LABEL}. Facility locations are never inferred
+                from names.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="map-search" className="label">
+                Filter loaded facilities
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
                 <input
                   id="map-search"
                   type="search"
@@ -150,6 +390,22 @@ export function MapPage() {
               </select>
             </div>
             <div>
+              <label htmlFor="map-availability" className="label">
+                Predicted availability
+              </label>
+              <select
+                id="map-availability"
+                className="input"
+                value={availability}
+                onChange={(event) => setAvailability(event.target.value as AvailabilityFilter | "")}
+              >
+                <option value="">All availability states</option>
+                <option value="available">Predicted available (≥50%)</option>
+                <option value="unavailable">Predicted unavailable (&lt;50%)</option>
+                <option value="unknown">No prediction</option>
+              </select>
+            </div>
+            <div>
               <label htmlFor="map-verification" className="label">
                 Verification
               </label>
@@ -178,7 +434,7 @@ export function MapPage() {
                 ))}
               </select>
             </div>
-            {(search || state || type || risk || origin || verification) ? (
+            {search || state || type || risk || origin || verification || availability ? (
               <button
                 type="button"
                 className="btn-ghost w-full"
@@ -189,12 +445,149 @@ export function MapPage() {
                   setRisk("");
                   setOrigin("");
                   setVerification("");
+                  setAvailability("");
                 }}
               >
                 Reset filters
               </button>
             ) : null}
           </div>
+
+          <div className="card-pad space-y-3">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+              <Crosshair className="h-4 w-4 text-brand-600" aria-hidden="true" />
+              Nearby facilities
+            </h3>
+            <p className="text-xs text-slate-500">
+              Your browser location is requested only when you press the button, and is kept in this
+              page session only.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary w-full justify-center"
+              onClick={requestLocation}
+              disabled={locationState === "requesting"}
+            >
+              <LocateFixed className="h-4 w-4" aria-hidden="true" />
+              {locationState === "requesting"
+                ? "Locating…"
+                : userLocation
+                  ? "Update my location"
+                  : "Use my location"}
+            </button>
+            {locationMessage ? (
+              <p
+                role="status"
+                className={`text-xs ${
+                  locationState === "denied" || locationState === "error"
+                    ? "text-amber-700"
+                    : "text-slate-600"
+                }`}
+              >
+                {locationMessage}
+              </p>
+            ) : null}
+            {userLocation ? (
+              <>
+                <div>
+                  <label htmlFor="map-radius" className="label">
+                    Search radius
+                  </label>
+                  <select
+                    id="map-radius"
+                    className="input"
+                    value={radiusKm}
+                    onChange={(event) => setRadiusKm(Number(event.target.value))}
+                  >
+                    {[5, 10, 25, 50, 100].map((km) => (
+                      <option key={km} value={km}>
+                        {km} km
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="text-[11px] text-slate-400">
+                  Straight-line distance from your approximate position, not a travel route.
+                </p>
+                {nearby.loading ? (
+                  <p className="text-xs text-slate-500">Finding nearby facilities…</p>
+                ) : nearby.error ? (
+                  <p className="text-xs text-red-600">{nearby.error}</p>
+                ) : (
+                  <ul className="space-y-1">
+                    {(nearby.data ?? []).map((facility) => (
+                      <li key={facility.id}>
+                        <button
+                          type="button"
+                          onClick={() => selectFacility(facility, 12)}
+                          className={`block w-full rounded-lg px-2 py-1.5 text-left text-xs ${
+                            selectedId === facility.id
+                              ? "bg-brand-50 ring-1 ring-inset ring-brand-200"
+                              : "hover:bg-slate-50"
+                          }`}
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="line-clamp-1 font-medium text-slate-800">
+                              {facility.facility_name}
+                            </span>
+                            <span className="shrink-0 font-semibold text-brand-700">
+                              {formatDistance(facility.distance_km)}
+                            </span>
+                          </span>
+                          <span className="text-slate-500">
+                            {facility.facility_type} ·{" "}
+                            {facility.verification_status === "verified"
+                              ? "Verified"
+                              : facility.verification_status === "rejected"
+                                ? "Rejected"
+                                : "Unverified"}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                    {!nearby.data?.length ? (
+                      <li className="text-xs text-slate-500">
+                        No stored facilities within {radiusKm} km. Widen the radius or clear filters.
+                      </li>
+                    ) : null}
+                  </ul>
+                )}
+              </>
+            ) : null}
+          </div>
+
+          {selected ? (
+            <div className="card-pad space-y-2" aria-label="Selected facility">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    {selected.facility_type}
+                  </p>
+                  <h3 className="text-sm font-semibold text-slate-900">{selected.facility_name}</h3>
+                  <p className="text-xs text-slate-500">
+                    {selected.city}, {selected.state}
+                  </p>
+                </div>
+                <RiskBadge risk={selected.latest_prediction?.risk_category} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <span>Availability {formatPercent(selected.latest_prediction?.availability_probability)}</span>
+                <span aria-hidden="true">·</span>
+                <span>Reliability {formatDecimal(selected.latest_prediction?.reliability_score)}</span>
+                {nearbyDistances[selected.id] !== undefined ? (
+                  <span className="font-semibold text-brand-700">
+                    · {formatDistance(nearbyDistances[selected.id])} away
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] text-slate-400">Prediction, not live status</span>
+                <Link to={`/facilities/${selected.id}`} className="link text-xs">
+                  Open details →
+                </Link>
+              </div>
+            </div>
+          ) : null}
 
           <div className="card overflow-hidden">
             <div className="border-b border-slate-100 px-4 py-3">
@@ -210,26 +603,43 @@ export function MapPage() {
                 )
                 .slice(0, 40)
                 .map((facility) => (
-                  <li key={facility.id}>
-                    <Link to={`/facilities/${facility.id}`} className="block px-4 py-2.5 hover:bg-slate-50">
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="line-clamp-1 text-sm font-medium text-slate-800">
-                          {facility.facility_name}
-                        </span>
-                        <span
-                          className="mt-1 h-2 w-2 shrink-0 rounded-full"
-                          style={{
-                            backgroundColor:
-                              RISK_MARKER_COLORS[normalizeRisk(facility.latest_prediction?.risk_category)],
-                          }}
-                          aria-hidden="true"
-                        />
-                      </div>
-                      <p className="text-xs text-slate-500">
-                        {facility.city}, {facility.state} · {ORIGIN_LABELS[facility.data_origin]} · failure{" "}
-                        {formatPercent(facility.latest_prediction?.failure_probability)}
-                      </p>
-                    </Link>
+                  <li
+                    key={facility.id}
+                    id={`map-facility-${facility.id}`}
+                    className={selectedId === facility.id ? "bg-brand-50" : ""}
+                  >
+                    <div className="flex items-start">
+                      <button
+                        type="button"
+                        onClick={() => selectFacility(facility)}
+                        aria-pressed={selectedId === facility.id}
+                        className="min-w-0 flex-1 px-4 py-2.5 text-left hover:bg-slate-50"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="line-clamp-1 text-sm font-medium text-slate-800">
+                            {facility.facility_name}
+                          </span>
+                          <span
+                            className="mt-1 h-2 w-2 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor:
+                                RISK_MARKER_COLORS[normalizeRisk(facility.latest_prediction?.risk_category)],
+                            }}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          {facility.city}, {facility.state} · {ORIGIN_LABELS[facility.data_origin]} ·
+                          failure {formatPercent(facility.latest_prediction?.failure_probability)}
+                        </p>
+                      </button>
+                      <Link
+                        to={`/facilities/${facility.id}`}
+                        className="mr-3 mt-2.5 shrink-0 text-[11px] font-semibold text-brand-700 hover:underline"
+                      >
+                        Details
+                      </Link>
+                    </div>
                   </li>
                 ))}
               {filtered.length === 0 ? (
@@ -242,15 +652,34 @@ export function MapPage() {
         </div>
 
         <div className="lg:col-span-3">
-          {filtered.length === 0 ? (
+          {mappable.length === 0 ? (
             <div className="card-pad flex h-[540px] flex-col items-center justify-center text-center">
               <MapPin className="h-10 w-10 text-slate-300" aria-hidden="true" />
               <p className="mt-3 text-sm font-medium text-slate-700">No markers match the current filters</p>
-              <p className="mt-1 text-xs text-slate-500">Broaden the state, category or risk selection.</p>
+              <p className="mt-1 text-xs text-slate-500">
+                {filtered.length
+                  ? "Matching facilities have no stored coordinates."
+                  : "Broaden the state, category or availability selection."}
+              </p>
             </div>
           ) : (
-            <IndiaMap facilities={filtered} height="600px" />
+            <IndiaMap
+              facilities={mappable}
+              height="600px"
+              selectedId={selectedId}
+              onSelect={handleMapSelect}
+              focus={focus}
+              distances={nearbyDistances}
+              userLocation={userLocation}
+            />
           )}
+          {withoutCoordinates > 0 ? (
+            <p className="mt-2 text-xs text-amber-700">
+              {formatNumber(withoutCoordinates)} matching facilit
+              {withoutCoordinates === 1 ? "y has" : "ies have"} no stored coordinates and cannot be
+              placed on the map.
+            </p>
+          ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs text-slate-500">
             <span className="inline-flex items-center gap-1.5">
               <AlertTriangle className="h-3.5 w-3.5 text-red-500" aria-hidden="true" />

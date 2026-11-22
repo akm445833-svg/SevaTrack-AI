@@ -106,12 +106,27 @@ def _model_performance(metrics: dict | None, target: str) -> dict | None:
     section = metrics[target]
     importance = section.get("feature_importance", {})
     top_features = sorted(importance.items(), key=lambda item: item[1], reverse=True)[:8]
+    selected = section.get("selected", "unknown")
+    scores = [
+        {"model": name, **model_scores}
+        for name, model_scores in section.get("models", {}).items()
+    ]
+    # The served probabilities may be calibrated, so the selected row reports the
+    # calibrated hold-out metrics rather than its raw candidate scores.
+    selected_metrics = section.get("selected_metrics")
+    if selected_metrics:
+        for row in scores:
+            if row["model"] == selected:
+                row.update(selected_metrics)
     return {
         "version": metrics.get("version", "unknown"),
         "trained_at": metrics.get("trained_at"),
-        "selected": section.get("selected", "unknown"),
-        "scores": [
-            {"model": name, **scores} for name, scores in section.get("models", {}).items()
+        "selected": selected,
+        "calibrated": bool(section.get("calibrated")),
+        "scores": scores,
+        "baselines": [
+            {"model": name, **model_scores}
+            for name, model_scores in section.get("baselines", {}).items()
         ],
         "top_features": [{"feature": name, "importance": round(value, 4)} for name, value in top_features],
         "training": metrics.get("training", {}),

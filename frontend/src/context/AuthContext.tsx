@@ -12,20 +12,27 @@ import type { User } from "@/types/api";
 import {
   clearSession,
   fetchCurrentUser,
+  getStoredRefreshToken,
   login as loginRequest,
+  logoutRequest,
   readStoredUser,
   register as registerRequest,
   storeSession,
   type LoginPayload,
   type RegisterPayload,
 } from "@/services/authService";
-import { USER_KEY } from "@/services/api";
+import { SESSION_EXPIRED_EVENT, TOKEN_KEY, USER_KEY } from "@/services/api";
+
+export interface RegisterResult {
+  user: User;
+  verificationToken: string | null;
+}
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   login: (payload: LoginPayload) => Promise<User>;
-  register: (payload: RegisterPayload) => Promise<User>;
+  register: (payload: RegisterPayload) => Promise<RegisterResult>;
   logout: () => void;
   isAdmin: boolean;
 }
@@ -35,6 +42,12 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(() => readStoredUser());
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const handleExpired = () => setUser(null);
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,10 +88,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const session = await registerRequest(payload);
     const stored = storeSession(session);
     setUser(stored);
-    return stored;
+    return {
+      user: stored,
+      verificationToken: session.email_verification_token ?? null,
+    };
   }, []);
 
   const logout = useCallback(() => {
+    const accessToken = localStorage.getItem(TOKEN_KEY);
+    const refreshToken = getStoredRefreshToken();
+    if (accessToken || refreshToken) {
+      // Fire-and-forget: local sign-out must not depend on the network.
+      void logoutRequest(refreshToken, accessToken).catch(() => undefined);
+    }
     clearSession();
     setUser(null);
   }, []);

@@ -62,6 +62,10 @@
     @apply btn bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-200;
   }
 
+  .btn-xs {
+    @apply px-2.5 py-1.5 text-xs;
+  }
+
   .link {
     @apply font-semibold text-brand-700 hover:text-brand-800 underline-offset-4 hover:underline;
   }
@@ -78,6 +82,18 @@
 
 .leaflet-popup-content-wrapper {
   border-radius: 0.9rem;
+}
+
+.sevatrack-cluster-tooltip {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: #ffffff;
+  padding: 0;
+}
+
+.sevatrack-cluster-tooltip::before {
+  display: none;
 }
 
 /* Thin, unobtrusive scrollbars for data tables */

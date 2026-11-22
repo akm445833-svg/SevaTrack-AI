@@ -3,11 +3,22 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
+from app.api.file_responses import inline_file_response
 from app.database.session import get_db
 from app.models import Facility, OperationalRecord, User
 from app.schemas.facility import (
@@ -18,13 +29,15 @@ from app.schemas.facility import (
     FacilityListResponse,
     FacilityRead,
     FacilityUpdate,
+    NearbyFacility,
 )
+from app.schemas.facility_image import FacilityImageRead
 from app.schemas.records import (
     OperationalRecordCreate,
     OperationalRecordCreateResponse,
     OperationalRecordRead,
 )
-from app.services import facility_service
+from app.services import facility_image_service, facility_service
 from app.services.prediction_service import PredictionError, build_snapshot
 
 router = APIRouter(prefix="/facilities", tags=["Facilities"])
@@ -73,12 +86,99 @@ def facility_filters(db: Session = Depends(get_db)) -> dict:
     return facility_service.facility_meta(db)
 
 
+@router.get("/nearby", response_model=list[NearbyFacility])
+def nearby_facilities(
+    latitude: float = Query(..., ge=-90, le=90),
+    longitude: float = Query(..., ge=-180, le=180),
+    radius_km: float = Query(25, gt=0, le=500),
+    limit: int = Query(20, ge=1, le=100),
+    facility_type: str | None = Query(default=None, max_length=80),
+    availability: str | None = Query(
+        default=None, pattern="^(available|unavailable|unknown)$"
+    ),
+    search: str | None = Query(default=None, max_length=120),
+    db: Session = Depends(get_db),
+) -> list[NearbyFacility]:
+    items = facility_service.nearby_facilities(
+        db,
+        latitude=latitude,
+        longitude=longitude,
+        radius_km=radius_km,
+        limit=limit,
+        facility_type=facility_type,
+        availability=availability,
+        search=search,
+    )
+    return [NearbyFacility(**item) for item in items]
+
+
 @router.get("/{facility_id}", response_model=FacilityDetail)
 def get_facility(facility_id: int, db: Session = Depends(get_db)) -> FacilityDetail:
     detail = facility_service.get_facility_detail(db, facility_id)
     if detail is None:
         raise HTTPException(status_code=404, detail=f"Facility {facility_id} was not found")
     return FacilityDetail(**detail)
+
+
+@router.get("/{facility_id}/images", response_model=list[FacilityImageRead])
+def list_facility_images(facility_id: int, db: Session = Depends(get_db)) -> list[FacilityImageRead]:
+    return [
+        FacilityImageRead(**item)
+        for item in facility_image_service.list_images(db, facility_id)
+    ]
+
+
+@router.post(
+    "/{facility_id}/images",
+    response_model=FacilityImageRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_facility_image(
+    facility_id: int,
+    file: UploadFile = File(...),
+    caption: str | None = Form(default=None),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+) -> FacilityImageRead:
+    content = await file.read()
+    item = facility_image_service.create_image(
+        db,
+        facility_id,
+        admin=admin,
+        filename=file.filename,
+        content_type=file.content_type,
+        data=content,
+        caption=caption,
+    )
+    return FacilityImageRead(**item)
+
+
+@router.get("/{facility_id}/images/{image_id}/content")
+def get_facility_image_content(
+    facility_id: int,
+    image_id: int,
+    db: Session = Depends(get_db),
+) -> Response:
+    image = facility_image_service.get_image(db, facility_id, image_id)
+    return inline_file_response(
+        facility_image_service.read_image_bytes(image),
+        image.content_type,
+        image.original_filename,
+    )
+
+
+@router.delete(
+    "/{facility_id}/images/{image_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_facility_image(
+    facility_id: int,
+    image_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin),
+) -> Response:
+    facility_image_service.delete_image(db, facility_id, image_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{facility_id}/history")

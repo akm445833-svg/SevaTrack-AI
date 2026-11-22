@@ -70,6 +70,7 @@ class SnapshotDetails:
     quality: dict
     anomaly: dict
     contributing_factors: list[dict]
+    anomaly_factors: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     target_date: date | None = None
     availability_model: str = ""
@@ -281,6 +282,7 @@ def build_snapshot(
 
     anomaly = model_store.anomaly(features)
     factors = model_store.contributions(features, "failure", top_n=5)
+    anomaly_factors = model_store.anomaly_contributions(features, top_n=4)
     confidence = _confidence(availability_probs, failure_probs, float(quality["data_quality_score"]))
 
     notes = [
@@ -311,6 +313,7 @@ def build_snapshot(
         horizon_days=horizon_days,
         model_version=str(bundle.get("version", "unknown")),
         contributing_factors=factors,
+        anomaly_factors=anomaly_factors,
     )
 
     if persist:
@@ -327,6 +330,7 @@ def build_snapshot(
         quality=quality,
         anomaly=anomaly,
         contributing_factors=factors,
+        anomaly_factors=anomaly_factors,
         notes=notes,
         target_date=target,
         availability_model=availability_model,

@@ -1,5 +1,13 @@
 """Train the SevaTrack AI models from the synthetic demonstration dataset.
 
+Training is a controlled, two-step workflow:
+    python ml/train.py                 # validates data, writes a candidate
+    python ml/train.py --promote       # copies the candidate into service
+
+Candidates are written to ``backend/app/ml/models/candidates/<version>/``. The
+backend can also register a candidate and require administrator approval before
+activation (``/api/v1/ml`` endpoints).
+
 Outputs a single joblib bundle consumed by the FastAPI backend:
     backend/app/ml/models/model_bundle.joblib
 
@@ -19,22 +27,23 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import IsolationForest, RandomForestClassifier
+from sklearn.frozen import FrozenEstimator
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (
-    accuracy_score,
-    brier_score_loss,
-    f1_score,
-    precision_score,
-    recall_score,
-    roc_auc_score,
-)
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
+from app.ml.dataset import (  # noqa: E402
+    DatasetValidationError,
+    fingerprint_files,
+    load_frames,
+    validate_frames,
+)
+from app.ml.evaluation import calibration_table, classification_metrics  # noqa: E402
 from app.ml.features import FEATURE_COLUMNS, build_training_frame  # noqa: E402
 
 SEED = 42
@@ -62,15 +71,23 @@ def _load_raw() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]
 
 
 def _metrics(y_true: np.ndarray, proba: np.ndarray, threshold: float = 0.5) -> dict:
-    pred = (proba >= threshold).astype(int)
+    return classification_metrics(y_true, proba, threshold=threshold)
+
+
+def _baseline_metrics(
+    target: str, X_train: pd.DataFrame, y_train: np.ndarray, X_test: pd.DataFrame, y_test: np.ndarray
+) -> dict[str, dict]:
+    """Naive references the selected model must beat to be useful."""
+    prevalence = np.full(len(y_test), float(np.mean(y_train)))
+    if target == "availability":
+        rule = (X_test["uptime_mean_7d"].to_numpy() >= 20.0).astype(float)
+        rule_name = "recent_uptime_rule"
+    else:
+        rule = (X_test["downtime_sum_7d"].to_numpy() > 2.0).astype(float)
+        rule_name = "recent_downtime_rule"
     return {
-        "roc_auc": float(roc_auc_score(y_true, proba)),
-        "accuracy": float(accuracy_score(y_true, pred)),
-        "precision": float(precision_score(y_true, pred, zero_division=0)),
-        "recall": float(recall_score(y_true, pred, zero_division=0)),
-        "f1": float(f1_score(y_true, pred, zero_division=0)),
-        "brier_score": float(brier_score_loss(y_true, proba)),
-        "positive_rate": float(np.mean(y_true)),
+        "prevalence": _metrics(y_test, prevalence),
+        rule_name: _metrics(y_test, rule),
     }
 
 
@@ -143,36 +160,80 @@ def _train_target(
     X_test: pd.DataFrame,
     y_test: np.ndarray,
 ) -> dict:
-    models = _candidate_models(y_train)
-    results: dict = {"models": {}, "metrics": {}}
+    # Keep a chronological tail of the training window for model selection and
+    # probability calibration, so neither the test labels nor in-sample fits
+    # decide which model is served.
+    cut = int(len(X_train) * 0.85)
+    can_calibrate = cut >= 200 and (len(X_train) - cut) >= 100
+    if can_calibrate:
+        X_fit, y_fit = X_train.iloc[:cut], y_train[:cut]
+        X_cal, y_cal = X_train.iloc[cut:], y_train[cut:]
+    else:
+        X_fit, y_fit = X_train, y_train
+        X_cal, y_cal = X_train, y_train
+        print("        [warn] training window too small for a calibration split")
+
+    models = _candidate_models(y_fit)
+    results: dict = {"models": {}, "metrics": {}, "validation": {}}
     best_name = None
     best_auc = -1.0
 
     for model_name, model in models.items():
         print(f"[train] {name}: {model_name} ...", flush=True)
-        model.fit(X_train, y_train)
+        model.fit(X_fit, y_fit)
         proba = model.predict_proba(X_test)[:, 1]
         scores = _metrics(y_test, proba)
+        validation = _metrics(y_cal, model.predict_proba(X_cal)[:, 1])
         results["models"][model_name] = model
         results["metrics"][model_name] = scores
+        results["validation"][model_name] = validation
         print(
             f"        ROC-AUC={scores['roc_auc']:.4f} F1={scores['f1']:.4f} "
-            f"Recall={scores['recall']:.4f} Brier={scores['brier_score']:.4f}"
+            f"Recall={scores['recall']:.4f} Brier={scores['brier_score']:.4f} "
+            f"(validation ROC-AUC={validation['roc_auc']:.4f})"
         )
-        if scores["roc_auc"] > best_auc:
-            best_auc = scores["roc_auc"]
+        if validation["roc_auc"] > best_auc:
+            best_auc = validation["roc_auc"]
             best_name = model_name
 
     assert best_name is not None
+    calibrator = None
+    if can_calibrate:
+        calibrator = CalibratedClassifierCV(
+            FrozenEstimator(results["models"][best_name]), method="sigmoid"
+        ).fit(X_cal, y_cal)
+        best_proba = calibrator.predict_proba(X_test)[:, 1]
+    else:
+        best_proba = results["models"][best_name].predict_proba(X_test)[:, 1]
     results["selected"] = best_name
-    results["selected_metrics"] = results["metrics"][best_name]
+    results["selected_metrics"] = _metrics(y_test, best_proba)
+    results["calibrator"] = calibrator
+    results["calibrated"] = calibrator is not None
     results["importances"] = _importances(results["models"][best_name], FEATURE_COLUMNS)
+    results["calibration"] = calibration_table(y_test, best_proba)
     return results
 
 
-def main() -> None:
+def main(promote: bool = False) -> None:
     for directory in (PROCESSED_DIR, BACKEND_MODELS_DIR, MIRROR_MODELS_DIR, EVAL_DIR):
         directory.mkdir(parents=True, exist_ok=True)
+
+    print("Validating synthetic dataset ...", flush=True)
+    try:
+        raw_frames = load_frames(RAW_DIR)
+        dataset_report = validate_frames(raw_frames, RAW_DIR)
+        fingerprint = fingerprint_files(RAW_DIR)
+    except DatasetValidationError as exc:
+        for message in exc.errors:
+            print(f"  [invalid] {message}")
+        raise SystemExit("Dataset validation failed; no model was trained.")
+    dataset_report.update(fingerprint)
+    print(
+        f"  dataset={dataset_report['dataset_version']} "
+        f"rows={dataset_report['rows']['operational_records']:,}"
+    )
+    for warning in dataset_report["warnings"]:
+        print(f"  [warn] {warning}")
 
     print("Loading synthetic dataset ...", flush=True)
     facilities, ops, maint, comp = _load_raw()
@@ -204,8 +265,22 @@ def main() -> None:
         X_test,
         test["availability_label"].astype(int).to_numpy(),
     )
+    availability["baselines"] = _baseline_metrics(
+        "availability",
+        X_train,
+        train["availability_label"].astype(int).to_numpy(),
+        X_test,
+        test["availability_label"].astype(int).to_numpy(),
+    )
     failure = _train_target(
         "failure_risk",
+        X_train,
+        train["failure_label"].astype(int).to_numpy(),
+        X_test,
+        test["failure_label"].astype(int).to_numpy(),
+    )
+    failure["baselines"] = _baseline_metrics(
+        "failure",
         X_train,
         train["failure_label"].astype(int).to_numpy(),
         X_test,
@@ -218,14 +293,17 @@ def main() -> None:
     )
     iso.fit(X_train)
     decision = iso.decision_function(X_train)
+    test_decision = iso.decision_function(X_test)
     anomaly = {
         "model": iso,
         "decision_mean": float(np.mean(decision)),
         "decision_std": float(np.std(decision) or 1.0),
         "contamination": 0.03,
+        "train_flag_rate": float(np.mean(decision < 0)),
+        "test_flag_rate": float(np.mean(test_decision < 0)),
     }
 
-    version = f"sevatrack-{datetime.now(timezone.utc).strftime('%Y%m%d')}-1.0"
+    version = f"sevatrack-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}"
     feature_stats = {
         col: {
             "mean": float(X_train[col].mean()),
@@ -236,6 +314,7 @@ def main() -> None:
     bundle = {
         "version": version,
         "trained_at": datetime.now(timezone.utc).isoformat(),
+        "dataset": dataset_report,
         "feature_columns": FEATURE_COLUMNS,
         "feature_stats": feature_stats,
         "availability": availability,
@@ -251,44 +330,77 @@ def main() -> None:
             "availability_positive_rate": float(frame["availability_label"].mean()),
             "failure_positive_rate": float(frame["failure_label"].mean()),
             "split": "chronological (80/20 with 7-day purge)",
+            "selection": "chronological validation tail (last 15% of train)",
+            "calibration": "sigmoid (Platt) on the validation tail",
+            "dataset_version": dataset_report["dataset_version"],
         },
     }
-
-    target = BACKEND_MODELS_DIR / "model_bundle.joblib"
-    joblib.dump(bundle, target, compress=3)
-    shutil.copyfile(target, MIRROR_MODELS_DIR / "model_bundle.joblib")
 
     metrics_payload = {
         "version": version,
         "trained_at": bundle["trained_at"],
+        "dataset": dataset_report,
         "training": bundle["training"],
         "availability": {
             "selected": availability["selected"],
             "selected_metrics": availability["selected_metrics"],
+            "calibrated": availability["calibrated"],
             "models": availability["metrics"],
+            "validation": availability["validation"],
+            "baselines": availability["baselines"],
+            "calibration": availability["calibration"],
             "feature_importance": availability["importances"],
         },
         "failure": {
             "selected": failure["selected"],
             "selected_metrics": failure["selected_metrics"],
+            "calibrated": failure["calibrated"],
             "models": failure["metrics"],
+            "validation": failure["validation"],
+            "baselines": failure["baselines"],
+            "calibration": failure["calibration"],
             "feature_importance": failure["importances"],
         },
+        "anomaly": {
+            key: value for key, value in anomaly.items() if key != "model"
+        },
     }
-    (EVAL_DIR / "model_metrics.json").write_text(json.dumps(metrics_payload, indent=2), encoding="utf-8")
-    (BACKEND_MODELS_DIR / "model_metrics.json").write_text(
+
+    candidate_dir = BACKEND_MODELS_DIR / "candidates" / version
+    candidate_dir.mkdir(parents=True, exist_ok=True)
+    candidate_bundle = candidate_dir / "model_bundle.joblib"
+    joblib.dump(bundle, candidate_bundle, compress=3)
+    (candidate_dir / "model_metrics.json").write_text(
+        json.dumps(metrics_payload, indent=2), encoding="utf-8"
+    )
+    (EVAL_DIR / "model_metrics.json").write_text(
         json.dumps(metrics_payload, indent=2), encoding="utf-8"
     )
     frame[FEATURE_COLUMNS + ["facility_id", "as_of_date", "availability_label", "failure_label"]].to_csv(
         PROCESSED_DIR / "features.csv", index=False
     )
 
-    print("\nModel bundle written:", target)
+    print("\nCandidate written:", candidate_dir)
+    if promote:
+        target = BACKEND_MODELS_DIR / "model_bundle.joblib"
+        joblib.dump(bundle, target, compress=3)
+        shutil.copyfile(target, MIRROR_MODELS_DIR / "model_bundle.joblib")
+        shutil.copyfile(
+            candidate_dir / "model_metrics.json", BACKEND_MODELS_DIR / "model_metrics.json"
+        )
+        print("Promoted directly to:", target)
+    else:
+        print(
+            "Register and approve the candidate through /api/v1/ml before activation."
+        )
+    print("Dataset version           :", dataset_report["dataset_version"])
     print("Selected availability model:", availability["selected"])
     print("Selected failure model     :", failure["selected"])
     print(f"Availability ROC-AUC       : {availability['selected_metrics']['roc_auc']:.4f}")
+    print(f"Availability ECE           : {availability['selected_metrics']['ece']:.4f}")
     print(f"Failure ROC-AUC            : {failure['selected_metrics']['roc_auc']:.4f}")
+    print(f"Failure ECE                : {failure['selected_metrics']['ece']:.4f}")
 
 
 if __name__ == "__main__":
-    main()
+    main(promote="--promote" in sys.argv[1:])

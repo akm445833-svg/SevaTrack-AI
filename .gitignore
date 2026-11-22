@@ -23,6 +23,8 @@ backend/sevatrack.db
 # --- Machine learning artifacts -------------------------------------------
 ml/data/processed/
 ml/saved_models/
+# Candidate bundles are produced by training and promoted through the registry.
+backend/app/ml/models/candidates/
 # The served model bundle is committed so the API can run without retraining.
 !backend/app/ml/models/model_bundle.joblib
 
@@ -48,3 +50,6 @@ Thumbs.db
 .render/
 .vercel/
 tmp/
+
+# --- Runtime uploads (private, never committed) --------------------------
+backend/uploads/

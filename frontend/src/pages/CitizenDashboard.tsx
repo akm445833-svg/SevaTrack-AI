@@ -3,9 +3,12 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Gauge,
   MapPin,
+  MessageSquare,
+  Plus,
   RefreshCw,
   ShieldAlert,
   TrendingUp,
@@ -13,6 +16,9 @@ import {
 import { useFetch } from "@/hooks/useFetch";
 import { getDashboardSummary } from "@/services/dashboardService";
 import { listFacilities } from "@/services/facilityService";
+import { listMyComplaints } from "@/services/complaintService";
+import { ComplaintStatusBadge } from "@/components/ComplaintStatusBadge";
+import { categoryLabel } from "@/utils/complaints";
 import { StatCard } from "@/components/StatCard";
 import { Spinner, ErrorState, InlineNotice } from "@/components/Feedback";
 import { RiskBadge } from "@/components/Badge";
@@ -32,6 +38,7 @@ import {
 export function CitizenDashboard() {
   const summary = useFetch(() => getDashboardSummary(), []);
   const highRisk = useFetch(() => listFacilities({ page_size: 6, sort: "risk" }), []);
+  const myReports = useFetch(() => listMyComplaints({ page_size: 4, sort: "updated" }), []);
 
   if (summary.loading) return <Spinner label="Loading dashboard…" />;
   if (summary.error) return <ErrorState message={summary.error} onRetry={summary.refetch} />;
@@ -93,6 +100,74 @@ export function CitizenDashboard() {
           icon={Gauge}
           tone="amber"
         />
+      </div>
+
+      <div className="card-pad">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <ClipboardList className="h-4 w-4 text-brand-600" aria-hidden="true" />
+              My reports
+            </h3>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Latest status updates and administrator responses on issues you reported
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Link to="/complaints" className="btn-secondary">
+              View all
+            </Link>
+            <Link to="/complaints/new" className="btn-primary">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Report an issue
+            </Link>
+          </div>
+        </div>
+
+        {myReports.loading ? (
+          <Spinner label="Loading your reports…" />
+        ) : myReports.error ? (
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+            {myReports.error}
+          </p>
+        ) : (myReports.data?.items.length ?? 0) === 0 ? (
+          <p className="mt-3 rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500">
+            You have not reported an issue yet. Reports about unavailable, damaged or unsafe
+            facilities help administrators act faster.
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {myReports.data?.items.map((report) => (
+              <li key={report.id}>
+                <Link
+                  to={`/complaints/${report.id}`}
+                  className="block h-full rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2.5 transition hover:border-brand-200 hover:bg-brand-50/40"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="truncate text-[11px] font-bold tracking-wide text-slate-700">
+                      {report.reference_id}
+                    </code>
+                    <ComplaintStatusBadge status={report.status} />
+                  </div>
+                  <p className="mt-1.5 truncate text-sm font-semibold text-slate-800">
+                    {categoryLabel(report.category)}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">{report.facility_name}</p>
+                  {report.admin_response ? (
+                    <p className="mt-1 flex items-start gap-1 text-[11px] text-brand-800">
+                      <MessageSquare className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="line-clamp-2">{report.admin_response}</span>
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Updated {formatDateTime(report.last_status_at)}
+                    </p>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-5">

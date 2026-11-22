@@ -9,6 +9,9 @@ import { Spinner } from "@/components/Feedback";
 import { LandingPage } from "@/pages/LandingPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
+import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
+import { VerifyEmailPage } from "@/pages/VerifyEmailPage";
 import { CitizenDashboard } from "@/pages/CitizenDashboard";
 import { FacilityExplorer } from "@/pages/FacilityExplorer";
 import { FacilityDetail } from "@/pages/FacilityDetail";
@@ -17,6 +20,11 @@ import { MapPage } from "@/pages/MapPage";
 import { AdminPage } from "@/pages/AdminPage";
 import { AdminImportPage } from "@/pages/AdminImportPage";
 import { AdminVerificationPage } from "@/pages/AdminVerificationPage";
+import { AdminComplaintsPage } from "@/pages/AdminComplaintsPage";
+import { AdminUsersPage } from "@/pages/AdminUsersPage";
+import { CitizenComplaintsPage } from "@/pages/CitizenComplaintsPage";
+import { CitizenComplaintDetailPage } from "@/pages/CitizenComplaintDetailPage";
+import { ComplaintSubmitPage } from "@/pages/ComplaintSubmitPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 function ScrollToTop() {
@@ -82,6 +90,9 @@ export default function App() {
               <Route index element={<LandingPage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />
+              <Route path="forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="reset-password" element={<ResetPasswordPage />} />
+              <Route path="verify-email" element={<VerifyEmailPage />} />
             </Route>
 
             <Route element={<AdaptiveLayout />}>
@@ -94,6 +105,9 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="dashboard" element={<CitizenDashboard />} />
+                <Route path="complaints" element={<CitizenComplaintsPage />} />
+                <Route path="complaints/new" element={<ComplaintSubmitPage />} />
+                <Route path="complaints/:complaintId" element={<CitizenComplaintDetailPage />} />
               </Route>
             </Route>
 
@@ -102,6 +116,8 @@ export default function App() {
                 <Route path="admin" element={<AdminPage />} />
                 <Route path="admin/import" element={<AdminImportPage />} />
                 <Route path="admin/verify" element={<AdminVerificationPage />} />
+                <Route path="admin/complaints" element={<AdminComplaintsPage />} />
+                <Route path="admin/users" element={<AdminUsersPage />} />
               </Route>
             </Route>
 

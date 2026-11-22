@@ -4,17 +4,21 @@ import {
   Activity,
   BarChart3,
   BadgeCheck,
+  ClipboardList,
   Database,
   LayoutDashboard,
   LogOut,
   Map,
   Menu,
+  MessageSquare,
   Search,
   ShieldCheck,
   Upload,
+  UsersRound,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { NotificationsMenu } from "@/components/NotificationsMenu";
 import { ProvenanceBadge } from "@/components/Provenance";
 
 const NAV_ITEMS = [
@@ -22,11 +26,14 @@ const NAV_ITEMS = [
   { label: "Facility Explorer", to: "/facilities", icon: Search },
   { label: "India Map", to: "/map", icon: Map },
   { label: "AI Analytics", to: "/analytics", icon: BarChart3 },
+  { label: "My Reports", to: "/complaints", icon: ClipboardList },
 ];
 
 const ADMIN_ITEMS = [
   { label: "Admin Console", to: "/admin", icon: ShieldCheck },
+  { label: "Complaint Desk", to: "/admin/complaints", icon: MessageSquare },
   { label: "Verification Queue", to: "/admin/verify", icon: BadgeCheck },
+  { label: "Users & Audit", to: "/admin/users", icon: UsersRound },
   { label: "Bulk Import", to: "/admin/import", icon: Upload },
 ];
 
@@ -41,8 +48,12 @@ const PAGE_TITLES: Record<string, string> = {
   "/facilities": "Facility Explorer",
   "/analytics": "AI Analytics",
   "/map": "India Facility Map",
+  "/complaints": "My Reports",
+  "/complaints/new": "Report an Issue",
   "/admin": "Administrator Console",
+  "/admin/complaints": "Citizen Complaint Desk",
   "/admin/verify": "Facility Verification Queue",
+  "/admin/users": "Users & Access Control",
   "/admin/import": "Bulk Data Import",
 };
 
@@ -58,7 +69,11 @@ export function AppLayout() {
 
   const title =
     PAGE_TITLES[location.pathname] ??
-    (location.pathname.startsWith("/facilities/") ? "Facility Details" : "SevaTrack AI");
+    (location.pathname.startsWith("/facilities/")
+      ? "Facility Details"
+      : location.pathname.startsWith("/complaints/")
+        ? "Complaint Details"
+        : "SevaTrack AI");
 
   const handleLogout = () => {
     logout();
@@ -175,6 +190,7 @@ export function AppLayout() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <NotificationsMenu />
             {isAdmin ? (
               <Link to="/admin" className="btn-secondary hidden sm:inline-flex">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />

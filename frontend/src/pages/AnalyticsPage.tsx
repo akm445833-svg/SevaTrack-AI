@@ -1,11 +1,15 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BarChart3, Brain, Info, RefreshCw, ShieldAlert, TrendingUp } from "lucide-react";
 import { useFetch } from "@/hooks/useFetch";
+import { useAuth } from "@/context/AuthContext";
 import { getDashboardAnalytics } from "@/services/dashboardService";
 import { DistributionChart } from "@/charts/DistributionChart";
 import { CategoryComparisonChart } from "@/charts/CategoryComparisonChart";
 import { TrendChart } from "@/charts/TrendChart";
 import { ModelPerformanceChart } from "@/charts/ModelPerformanceChart";
+import { ModelStatusPanel } from "@/components/ModelStatusPanel";
+import { ModelRegistryPanel } from "@/components/ModelRegistryPanel";
 import { ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
 import { Badge } from "@/components/Badge";
 import { ProgressBar } from "@/components/ProgressBar";
@@ -82,7 +86,14 @@ function ModelCard({ title, description, performance }: { title: string; descrip
 }
 
 export function AnalyticsPage() {
+  const { isAdmin } = useAuth();
   const analytics = useFetch(() => getDashboardAnalytics(), []);
+  const [modelRefreshKey, setModelRefreshKey] = useState(0);
+
+  const refreshAll = () => {
+    analytics.refetch();
+    setModelRefreshKey((value) => value + 1);
+  };
 
   if (analytics.loading) return <Spinner label="Loading AI analytics…" />;
   if (analytics.error) return <ErrorState message={analytics.error} onRetry={analytics.refetch} />;
@@ -100,7 +111,7 @@ export function AnalyticsPage() {
           <p className="text-sm text-slate-500">Model outputs, distributions and measured performance</p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">AI Analytics</h2>
         </div>
-        <button type="button" className="btn-secondary" onClick={analytics.refetch}>
+        <button type="button" className="btn-secondary" onClick={refreshAll}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" />
           Refresh analytics
         </button>
@@ -108,7 +119,8 @@ export function AnalyticsPage() {
 
       <InlineNotice tone="info" icon={ShieldAlert}>
         All metrics below are computed from live API queries over the synthetic demonstration dataset. Model
-        scores come from a chronological hold-out split and are not claims of real-world accuracy.
+        scores come from a chronological test split; selection and calibration use only the last 15% of the
+        training window, and are not claims of real-world accuracy.
       </InlineNotice>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

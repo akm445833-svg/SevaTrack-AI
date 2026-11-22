@@ -44,5 +44,6 @@ class Prediction(Base):
     horizon_days: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     model_version: Mapped[str] = mapped_column(String(40), nullable=False)
     contributing_factors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    anomaly_factors: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
 
     facility: Mapped["Facility"] = relationship(back_populates="predictions")

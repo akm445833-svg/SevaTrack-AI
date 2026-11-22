@@ -11,7 +11,9 @@ from app.models.base import Base
 from app.utils.dates import utcnow
 
 if TYPE_CHECKING:
+    from app.models.citizen_complaint import CitizenComplaint
     from app.models.complaint import Complaint
+    from app.models.facility_image import FacilityImage
     from app.models.maintenance import MaintenanceRecord
     from app.models.operational import OperationalRecord
     from app.models.prediction import Prediction
@@ -67,9 +69,15 @@ class Facility(Base):
     complaints: Mapped[list["Complaint"]] = relationship(
         back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
     )
+    citizen_complaints: Mapped[list["CitizenComplaint"]] = relationship(
+        back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
+    )
     predictions: Mapped[list["Prediction"]] = relationship(
         back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
     )
     verification_events: Mapped[list["FacilityVerificationEvent"]] = relationship(
+        back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
+    )
+    images: Mapped[list["FacilityImage"]] = relationship(
         back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
     )

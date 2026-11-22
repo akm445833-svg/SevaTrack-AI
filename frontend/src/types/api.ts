@@ -4,12 +4,55 @@ export interface User {
   email: string;
   role: "citizen" | "admin";
   created_at: string;
+  email_verified?: boolean;
+  email_verified_at?: string | null;
+  is_locked?: boolean;
+  is_disabled?: boolean;
+  last_login_at?: string | null;
+  failed_login_attempts?: number;
 }
 
 export interface TokenResponse {
   access_token: string;
+  refresh_token?: string | null;
   token_type: string;
+  expires_in?: number | null;
   user: User;
+  email_verification_token?: string | null;
+}
+
+export interface MessageResponse {
+  message: string;
+  token?: string | null;
+}
+
+export interface UserListResponse {
+  items: User[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actor_id: number | null;
+  actor_email: string | null;
+  actor_role: string | null;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  detail: string | null;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface AuditLogListResponse {
+  items: AuditLogEntry[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
 }
 
 export interface PredictionSummary {
@@ -78,6 +121,18 @@ export interface FacilityListResponse {
   page: number;
   page_size: number;
   pages: number;
+}
+
+export interface FacilityImage {
+  id: number;
+  facility_id: number;
+  original_filename: string;
+  content_type: string;
+  size_bytes: number;
+  caption: string | null;
+  uploaded_by_id: number | null;
+  uploaded_by_name: string | null;
+  created_at: string;
 }
 
 export interface FacilityFiltersMeta {
@@ -178,6 +233,9 @@ export interface FailureRiskResponse {
   risk_category: string;
   horizon_days: number;
   contributing_factors: ContributingFactor[];
+  anomaly_score?: number | null;
+  is_anomaly?: boolean | null;
+  anomaly_factors?: ContributingFactor[];
   confidence_score: number;
   data_quality_score: number;
   model_probabilities: Record<string, number>;
@@ -272,13 +330,19 @@ export interface ModelScore {
   recall: number;
   f1: number;
   brier_score: number;
+  log_loss?: number | null;
+  ece?: number | null;
+  mae?: number | null;
+  rmse?: number | null;
 }
 
 export interface ModelPerformance {
   version: string;
   trained_at: string | null;
   selected: string;
+  calibrated?: boolean;
   scores: ModelScore[];
+  baselines?: ModelScore[];
   top_features: { feature: string; importance: number }[];
   training: Record<string, string | number>;
 }
@@ -454,4 +518,256 @@ export interface FacilityFormValues {
   longitude: number;
   operating_hours: string;
   total_capacity: number;
+}
+
+export type ComplaintCategory =
+  | "unavailable"
+  | "damaged"
+  | "cleanliness_issue"
+  | "maintenance_required"
+  | "safety_concern"
+  | "other";
+
+export type ComplaintStatus =
+  | "submitted"
+  | "under_review"
+  | "approved"
+  | "rejected"
+  | "assigned"
+  | "in_progress"
+  | "resolved"
+  | "closed";
+
+export type ComplaintPriority = "low" | "medium" | "high" | "critical";
+
+export interface ComplaintAttachment {
+  id: number;
+  original_filename: string;
+  content_type: string;
+  size_bytes: number;
+  created_at: string;
+}
+
+export interface ComplaintFacilityBrief {
+  id: number;
+  facility_name: string;
+  facility_type: string;
+  state: string;
+  district: string;
+  city: string;
+}
+
+export interface ComplaintEvent {
+  id: number;
+  actor_id: number | null;
+  actor_name: string | null;
+  actor_role: string;
+  action: string;
+  previous_status: ComplaintStatus | null;
+  new_status: ComplaintStatus | null;
+  note: string | null;
+  created_at: string;
+}
+
+export interface CitizenComplaintListItem {
+  id: number;
+  reference_id: string;
+  facility_id: number;
+  facility_name: string;
+  category: ComplaintCategory;
+  status: ComplaintStatus;
+  priority: ComplaintPriority | null;
+  assigned_admin_name: string | null;
+  attachment_count: number;
+  admin_response: string | null;
+  last_status_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CitizenComplaintDetail extends CitizenComplaintListItem {
+  description: string;
+  location_details: string | null;
+  citizen_id: number;
+  citizen_name: string;
+  facility: ComplaintFacilityBrief;
+  decision_reason: string | null;
+  resolution_details: string | null;
+  attachments: ComplaintAttachment[];
+  status_history: ComplaintEvent[];
+  available_transitions: ComplaintStatus[];
+}
+
+export interface CitizenComplaintListResponse {
+  items: CitizenComplaintListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface AdminComplaintListItem extends CitizenComplaintListItem {
+  citizen_id: number;
+  citizen_name: string;
+  citizen_email: string;
+  assigned_admin_id: number | null;
+}
+
+export interface AdminComplaintDetail extends CitizenComplaintDetail {
+  citizen_email: string;
+  assigned_admin_id: number | null;
+}
+
+export interface AdminComplaintListResponse {
+  items: AdminComplaintListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface ComplaintMeta {
+  categories: ComplaintCategory[];
+  statuses: ComplaintStatus[];
+  priorities: ComplaintPriority[];
+  status_transitions: Record<ComplaintStatus, ComplaintStatus[]>;
+  max_attachments: number;
+  max_attachment_bytes: number;
+  rate_limit_per_hour: number;
+  rate_limit_per_day: number;
+}
+
+export interface AdminComplaintMeta {
+  categories: ComplaintCategory[];
+  statuses: ComplaintStatus[];
+  priorities: ComplaintPriority[];
+  status_transitions: Record<ComplaintStatus, ComplaintStatus[]>;
+  administrators: { id: number; name: string; email: string }[];
+  counts: Partial<Record<ComplaintStatus, number>>;
+  total: number;
+}
+
+export interface ComplaintUpdatePayload {
+  status?: ComplaintStatus;
+  priority?: ComplaintPriority;
+  assigned_admin_id?: number;
+  decision_reason?: string;
+  resolution_details?: string;
+  note?: string;
+}
+
+export interface NearbyFacility extends Facility {
+  distance_km: number;
+}
+
+export type AvailabilityFilter = "available" | "unavailable" | "unknown";
+
+export interface PlaceSearchResult {
+  display_name: string;
+  name: string | null;
+  latitude: number;
+  longitude: number;
+  category: string | null;
+  place_type: string | null;
+  city: string | null;
+  district: string | null;
+  state: string | null;
+  importance: number | null;
+}
+
+export interface PlaceSearchResponse {
+  query: string;
+  results: PlaceSearchResult[];
+  cached: boolean;
+}
+
+export interface DatasetSummary {
+  dataset_version: string | null;
+  sha256: string | null;
+  generated_at: string | null;
+  date_range: string[] | null;
+  facilities: number | null;
+  rows: Record<string, number> | null;
+  synthetic_ratio: number | null;
+}
+
+export interface MLMetricsSummary {
+  selected: string;
+  roc_auc: number | null;
+  brier_score: number | null;
+  ece: number | null;
+  mae: number | null;
+  rmse: number | null;
+  positive_rate: number | null;
+}
+
+export interface PredictionCoverage {
+  total_predictions: number;
+  facilities_covered: number;
+  total_facilities: number;
+  coverage_ratio: number;
+  last_prediction_at: string | null;
+  stale_predictions: number;
+  stale_after_days: number;
+}
+
+export interface MLStatusResponse {
+  model_version: string;
+  registry_status: "active" | "unregistered" | "missing" | string;
+  trained_at: string | null;
+  age_days: number | null;
+  staleness_days: number;
+  is_stale: boolean;
+  dataset: DatasetSummary | null;
+  availability: MLMetricsSummary | null;
+  failure: MLMetricsSummary | null;
+  anomaly: Record<string, unknown> | null;
+  monitoring: PredictionCoverage;
+}
+
+export interface ModelRegistryEntry {
+  id: number;
+  version: string;
+  status: "candidate" | "approved" | "rejected" | "active" | string;
+  trained_at: string | null;
+  dataset_version: string | null;
+  dataset_sha256: string | null;
+  artifact_path: string;
+  notes: string | null;
+  created_at: string;
+  approved_by_id: number | null;
+  approved_at: string | null;
+  activated_at: string | null;
+  is_active: boolean;
+}
+
+export interface AppNotification {
+  id: number;
+  category: string;
+  event: string;
+  title: string;
+  message: string;
+  link: string | null;
+  payload: Record<string, unknown> | null;
+  is_read: boolean;
+  created_at: string;
+  read_at: string | null;
+}
+
+export interface NotificationListResponse {
+  items: AppNotification[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+  unread: number;
+}
+
+export interface NotificationUnreadCount {
+  unread: number;
+}
+
+export interface NotificationMarkAllResult {
+  updated: number;
+  unread: number;
 }

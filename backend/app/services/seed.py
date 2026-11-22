@@ -22,6 +22,7 @@ from app.models import (
     User,
 )
 from app.services.prediction_service import refresh_predictions
+from app.utils.dates import utcnow
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,8 @@ def ensure_admin(db: Session) -> bool:
         email=settings.admin_email.lower(),
         hashed_password=hash_password(settings.admin_password),
         role="admin",
+        # The bootstrap administrator is created by a trusted deployment step.
+        email_verified_at=utcnow(),
     )
     db.add(admin)
     db.commit()

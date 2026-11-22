@@ -28,7 +28,38 @@ class Settings(BaseSettings):
 
     secret_key: str = "dev-only-change-me-2b4f1e6a9c8d7e5f3a1b0c2d4e6f8a9b"
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60 * 24
+    access_token_expire_minutes: int = 60
+    refresh_token_expire_days: int = 30
+    password_min_length: int = 10
+    login_max_attempts: int = 5
+    login_window_minutes: int = 15
+    login_lockout_minutes: int = 15
+    require_email_verification: bool = False
+    email_verification_expire_hours: int = 24
+    password_reset_expire_minutes: int = 30
+    # Development convenience: return one-time verification/reset tokens in the
+    # API response because no email provider is configured yet. Never enabled
+    # outside development, regardless of this flag.
+    expose_auth_tokens: bool = True
+    enable_api_docs: bool = True
+    rate_limit_enabled: bool = True
+    api_rate_limit_per_minute: int = 600
+    auth_rate_limit_per_minute: int = 120
+    # Only enable behind a proxy you control (Render/Vercel) so X-Forwarded-For
+    # cannot be spoofed by direct clients.
+    trust_proxy_headers: bool = False
+
+    # Location search. The default public Nominatim endpoint requires a
+    # descriptive User-Agent and at most one request per second, so results are
+    # cached and outbound calls are serialised.
+    geocoding_enabled: bool = True
+    geocoding_base_url: str = "https://nominatim.openstreetmap.org"
+    geocoding_user_agent: str = "SevaTrackAI/1.0 (academic demonstration project)"
+    geocoding_timeout_seconds: float = 8.0
+    geocoding_cache_ttl_seconds: int = 86400
+    geocoding_min_interval_seconds: float = 1.0
+    geocoding_rate_limit_per_minute: int = 20
+    geocoding_country_codes: str = "in"
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
@@ -39,7 +70,48 @@ class Settings(BaseSettings):
     seed_on_startup: bool = False
 
     models_dir: str = str(BACKEND_DIR / "app" / "ml" / "models")
+    model_staleness_days: int = 30
+    prediction_staleness_days: int = 7
     reliability_weights: str = "0.40,0.25,0.20,0.15"
+
+    # Citizen complaint intake. Uploads live outside any public/static directory.
+    complaints_upload_dir: str = str(BACKEND_DIR / "uploads" / "complaints")
+    complaint_max_attachments: int = 3
+    complaint_attachment_max_bytes: int = 5 * 1024 * 1024
+    complaint_rate_limit_per_hour: int = 5
+    complaint_rate_limit_per_day: int = 10
+
+    # Storage abstraction. Local disk is the development default; S3-compatible
+    # object storage is selected with STORAGE_BACKEND=s3 and never serves files
+    # through a public static mount.
+    storage_backend: str = "local"
+    storage_local_dir: str = str(BACKEND_DIR / "uploads")
+    storage_s3_bucket: str = ""
+    storage_s3_prefix: str = "sevatrack"
+    storage_s3_region: str = ""
+    storage_s3_endpoint_url: str = ""
+    storage_s3_access_key_id: str = ""
+    storage_s3_secret_access_key: str = ""
+    storage_s3_use_ssl: bool = True
+    facility_image_max_bytes: int = 5 * 1024 * 1024
+    facility_image_max_count: int = 8
+    orphan_grace_hours: int = 24
+
+    @property
+    def facility_image_dir(self) -> str:
+        return str(Path(self.storage_local_dir) / "facilities")
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment.strip().lower() in {"production", "prod"}
+
+    @property
+    def is_development(self) -> bool:
+        return self.environment.strip().lower() in {"development", "dev", "testing", "test"}
+
+    @property
+    def dev_auth_tokens_enabled(self) -> bool:
+        return self.expose_auth_tokens and self.is_development
 
     @property
     def cors_origin_list(self) -> list[str]:

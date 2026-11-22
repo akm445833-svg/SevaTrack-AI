@@ -95,10 +95,17 @@ class ModelStore:
     def _probs(self, target: str, vector: dict[str, float]) -> dict[str, float]:
         bundle = self.load()
         frame = self._frame(vector)
+        section = bundle[target]
+        selected = section.get("selected")
+        calibrator = section.get("calibrator")
         result: dict[str, float] = {}
-        for name, model in bundle[target]["models"].items():
+        for name, model in section["models"].items():
             try:
-                result[name] = float(model.predict_proba(frame)[0, 1])
+                if calibrator is not None and name == selected:
+                    probability = float(calibrator.predict_proba(frame)[0, 1])
+                else:
+                    probability = float(model.predict_proba(frame)[0, 1])
+                result[name] = float(np.clip(probability, 0.0, 1.0))
             except Exception as exc:  # pragma: no cover
                 logger.warning("Model %s failed (%s): %s", name, target, exc)
         if not result:
@@ -172,6 +179,37 @@ class ModelStore:
             item.pop("z_score", None)
         return top
 
+    def anomaly_contributions(
+        self, vector: dict[str, float], top_n: int = 4
+    ) -> list[dict[str, Any]]:
+        """Explain an anomaly by the features furthest from the training baseline."""
+        bundle = self.load()
+        stats = bundle.get("feature_stats", {})
+        if not stats:
+            return []
+        scored = []
+        for feature, summary in stats.items():
+            mean = float(summary["mean"])
+            std = float(summary["std"] or 1.0)
+            value = float(vector.get(feature, mean))
+            z = (value - mean) / std
+            scored.append(
+                {
+                    "feature": feature,
+                    "label": FEATURE_LABELS.get(feature, feature),
+                    "value": round(value, 4),
+                    "average": round(mean, 4),
+                    "direction": "above_average" if z >= 0 else "below_average",
+                    "influence": abs(z),
+                }
+            )
+        scored.sort(key=lambda item: item["influence"], reverse=True)
+        top = scored[:top_n]
+        max_influence = top[0]["influence"] if top and top[0]["influence"] > 0 else 1.0
+        for item in top:
+            item["influence"] = round(100.0 * item["influence"] / max_influence, 2)
+        return top
+
     def summary(self) -> dict[str, Any] | None:
         try:
             bundle = self.load()
@@ -180,6 +218,7 @@ class ModelStore:
         return {
             "version": bundle.get("version"),
             "trained_at": bundle.get("trained_at"),
+            "dataset": bundle.get("dataset", {}),
             "training": bundle.get("training", {}),
         }
 

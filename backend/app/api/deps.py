@@ -45,6 +45,12 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None:
         raise _unauthorised("User account no longer exists")
+    try:
+        token_version = int(payload.get("ver", 0))
+    except (TypeError, ValueError) as exc:
+        raise _unauthorised("Invalid authentication token") from exc
+    if token_version != user.token_version:
+        raise _unauthorised("Session has been revoked, please sign in again")
     return user
 
 

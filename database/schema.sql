@@ -15,6 +15,12 @@ CREATE TABLE IF NOT EXISTS users (
     email           VARCHAR(200) NOT NULL,
     hashed_password VARCHAR(200) NOT NULL,
     role            VARCHAR(20)  NOT NULL DEFAULT 'citizen',
+    email_verified_at TIMESTAMP  NULL,
+    last_login_at   TIMESTAMP    NULL,
+    failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+    locked_until    TIMESTAMP    NULL,
+    disabled_at     TIMESTAMP    NULL,
+    token_version   INTEGER      NOT NULL DEFAULT 0,
     created_at      TIMESTAMP    NOT NULL
 );
 
@@ -128,9 +134,207 @@ CREATE TABLE IF NOT EXISTS predictions (
     is_anomaly               BOOLEAN NULL,
     horizon_days             INTEGER NOT NULL DEFAULT 1,
     model_version            VARCHAR(40) NOT NULL,
-    contributing_factors     JSON NULL
+    contributing_factors     JSON NULL,
+    anomaly_factors          JSON NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_predictions_facility_id ON predictions (facility_id);
 CREATE INDEX IF NOT EXISTS ix_predictions_prediction_timestamp ON predictions (prediction_timestamp);
 CREATE INDEX IF NOT EXISTS ix_predictions_facility_timestamp ON predictions (facility_id, prediction_timestamp);
+
+-- Phase 6: controlled model lifecycle. Empty until an operator registers a candidate;
+-- activation is explicit and audited, and only one row may be active at a time.
+CREATE TABLE IF NOT EXISTS model_registry (
+    id             INTEGER PRIMARY KEY,
+    version        VARCHAR(60) NOT NULL,
+    status         VARCHAR(20) NOT NULL DEFAULT 'candidate',
+    trained_at     TIMESTAMP NULL,
+    dataset_version VARCHAR(60) NULL,
+    dataset_sha256 VARCHAR(64) NULL,
+    artifact_path  VARCHAR(255) NOT NULL,
+    metrics        JSON NULL,
+    notes          TEXT NULL,
+    created_at     TIMESTAMP NOT NULL,
+    approved_by_id INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    approved_at    TIMESTAMP NULL,
+    activated_at   TIMESTAMP NULL,
+    is_active      BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ix_model_registry_version ON model_registry (version);
+CREATE INDEX IF NOT EXISTS ix_model_registry_status ON model_registry (status);
+CREATE INDEX IF NOT EXISTS ix_model_registry_is_active ON model_registry (is_active);
+
+-- Phase 2: citizen-submitted complaints (seeded ML complaints above are unchanged).
+CREATE TABLE IF NOT EXISTS citizen_complaints (
+    id                 INTEGER PRIMARY KEY,
+    reference_id       VARCHAR(32) NOT NULL,
+    facility_id        INTEGER NOT NULL REFERENCES facilities (id) ON DELETE CASCADE,
+    citizen_id         INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    category           VARCHAR(40) NOT NULL,
+    description        TEXT NOT NULL,
+    location_details   VARCHAR(300) NULL,
+    status             VARCHAR(20) NOT NULL DEFAULT 'submitted',
+    priority           VARCHAR(10) NULL,
+    assigned_admin_id  INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    decision_reason    VARCHAR(1000) NULL,
+    resolution_details TEXT NULL,
+    last_status_at     TIMESTAMP NOT NULL,
+    created_at         TIMESTAMP NOT NULL,
+    updated_at         TIMESTAMP NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_citizen_complaints_reference_id
+    ON citizen_complaints (reference_id);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_facility_id ON citizen_complaints (facility_id);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_citizen_id ON citizen_complaints (citizen_id);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_status ON citizen_complaints (status);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_assigned_admin_id
+    ON citizen_complaints (assigned_admin_id);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_facility_created
+    ON citizen_complaints (facility_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_citizen_created
+    ON citizen_complaints (citizen_id, created_at);
+CREATE INDEX IF NOT EXISTS ix_citizen_complaints_status_created
+    ON citizen_complaints (status, created_at);
+
+CREATE TABLE IF NOT EXISTS complaint_attachments (
+    id                INTEGER PRIMARY KEY,
+    complaint_id      INTEGER NOT NULL REFERENCES citizen_complaints (id) ON DELETE CASCADE,
+    original_filename VARCHAR(255) NOT NULL,
+    stored_filename   VARCHAR(120) NOT NULL,
+    content_type      VARCHAR(40) NOT NULL,
+    size_bytes        INTEGER NOT NULL,
+    created_at        TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_complaint_attachments_complaint_id
+    ON complaint_attachments (complaint_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_complaint_attachments_stored_filename
+    ON complaint_attachments (stored_filename);
+
+CREATE TABLE IF NOT EXISTS complaint_status_events (
+    id              INTEGER PRIMARY KEY,
+    complaint_id    INTEGER NOT NULL REFERENCES citizen_complaints (id) ON DELETE CASCADE,
+    actor_id        INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    actor_role      VARCHAR(20) NOT NULL,
+    action          VARCHAR(30) NOT NULL,
+    previous_status VARCHAR(20) NULL,
+    new_status      VARCHAR(20) NULL,
+    note            VARCHAR(1000) NULL,
+    created_at      TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_complaint_status_events_complaint_id
+    ON complaint_status_events (complaint_id);
+CREATE INDEX IF NOT EXISTS ix_complaint_status_events_actor_id
+    ON complaint_status_events (actor_id);
+CREATE INDEX IF NOT EXISTS ix_complaint_status_events_complaint_created
+    ON complaint_status_events (complaint_id, created_at);
+
+CREATE TABLE IF NOT EXISTS facility_images (
+    id                INTEGER PRIMARY KEY,
+    facility_id       INTEGER NOT NULL REFERENCES facilities (id) ON DELETE CASCADE,
+    uploaded_by_id    INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    original_filename VARCHAR(255) NOT NULL,
+    storage_key       VARCHAR(120) NOT NULL,
+    content_type      VARCHAR(40) NOT NULL,
+    size_bytes        INTEGER NOT NULL,
+    caption           VARCHAR(300) NULL,
+    created_at        TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_facility_images_facility_id ON facility_images (facility_id);
+CREATE INDEX IF NOT EXISTS ix_facility_images_uploaded_by_id
+    ON facility_images (uploaded_by_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_facility_images_storage_key
+    ON facility_images (storage_key);
+CREATE INDEX IF NOT EXISTS ix_facility_images_facility_created
+    ON facility_images (facility_id, created_at);
+
+-- Phase 4: authentication hardening. One-time tokens and refresh tokens are
+-- stored as SHA-256 hashes; plaintext values are only returned when created.
+CREATE TABLE IF NOT EXISTS auth_tokens (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    purpose    VARCHAR(30) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    used_at    TIMESTAMP NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_auth_tokens_user_id ON auth_tokens (user_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_auth_tokens_token_hash ON auth_tokens (token_hash);
+CREATE INDEX IF NOT EXISTS ix_auth_tokens_user_purpose ON auth_tokens (user_id, purpose);
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id             INTEGER PRIMARY KEY,
+    user_id        INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    family_id      VARCHAR(64) NOT NULL,
+    token_hash     VARCHAR(64) NOT NULL,
+    expires_at     TIMESTAMP NOT NULL,
+    revoked_at     TIMESTAMP NULL,
+    replaced_by_id INTEGER NULL,
+    user_agent     VARCHAR(200) NULL,
+    ip_address     VARCHAR(64) NULL,
+    created_at     TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_refresh_tokens_user_id ON refresh_tokens (user_id);
+CREATE INDEX IF NOT EXISTS ix_refresh_tokens_family_id ON refresh_tokens (family_id);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_refresh_tokens_token_hash
+    ON refresh_tokens (token_hash);
+
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id         INTEGER PRIMARY KEY,
+    email      VARCHAR(200) NOT NULL,
+    user_id    INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    success    BOOLEAN NOT NULL,
+    ip_address VARCHAR(64) NULL,
+    created_at TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_login_attempts_user_id ON login_attempts (user_id);
+CREATE INDEX IF NOT EXISTS ix_login_attempts_email_created
+    ON login_attempts (email, created_at);
+CREATE INDEX IF NOT EXISTS ix_login_attempts_created_at ON login_attempts (created_at);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id          INTEGER PRIMARY KEY,
+    actor_id    INTEGER NULL REFERENCES users (id) ON DELETE SET NULL,
+    actor_email VARCHAR(200) NULL,
+    actor_role  VARCHAR(20) NULL,
+    action      VARCHAR(60) NOT NULL,
+    target_type VARCHAR(40) NULL,
+    target_id   VARCHAR(40) NULL,
+    detail      VARCHAR(1000) NULL,
+    ip_address  VARCHAR(64) NULL,
+    created_at  TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_audit_logs_actor_id ON audit_logs (actor_id);
+CREATE INDEX IF NOT EXISTS ix_audit_logs_action_created ON audit_logs (action, created_at);
+CREATE INDEX IF NOT EXISTS ix_audit_logs_created_at ON audit_logs (created_at);
+
+-- Phase 7: personal in-app notification feed. Rows are per recipient and are
+-- written best effort after the source event commits, so delivery never rolls
+-- back a complaint or model lifecycle change.
+CREATE TABLE IF NOT EXISTS notifications (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    category   VARCHAR(30) NOT NULL,
+    event      VARCHAR(50) NOT NULL,
+    title      VARCHAR(140) NOT NULL,
+    message    VARCHAR(500) NOT NULL,
+    link       VARCHAR(255) NULL,
+    payload    JSON NULL,
+    is_read    BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP NOT NULL,
+    read_at    TIMESTAMP NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_notifications_user_id ON notifications (user_id);
+CREATE INDEX IF NOT EXISTS ix_notifications_is_read ON notifications (is_read);
+CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created
+    ON notifications (user_id, is_read, created_at);

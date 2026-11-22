@@ -66,6 +66,9 @@ class FailureRiskResponse(BaseModel):
     risk_category: str
     horizon_days: int
     contributing_factors: list[ContributingFactor]
+    anomaly_score: float | None = None
+    is_anomaly: bool | None = None
+    anomaly_factors: list[ContributingFactor] = []
     confidence_score: float
     data_quality_score: float
     model_probabilities: dict[str, float]
@@ -93,7 +96,8 @@ class PredictionRead(BaseModel):
     is_anomaly: bool | None
     horizon_days: int
     model_version: str
-    contributing_factors: list[dict[str, Any]] | None
+    contributing_factors: list[dict[str, Any]] | None = None
+    anomaly_factors: list[dict[str, Any]] | None = None
 
 
 class PredictionHistoryResponse(BaseModel):

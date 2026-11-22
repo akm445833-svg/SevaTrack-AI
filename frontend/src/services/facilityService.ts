@@ -1,15 +1,18 @@
 import type {
+  AvailabilityFilter,
   DataOrigin,
   Facility,
   FacilityDetail,
   FacilityFiltersMeta,
   FacilityFormValues,
   FacilityHistory,
+  FacilityImage,
   FacilityListResponse,
+  NearbyFacility,
   OperationalRecord,
   VerificationStatus,
 } from "@/types/api";
-import { api } from "./api";
+import { API_BASE_URL, api } from "./api";
 
 export interface FacilityQuery {
   page?: number;
@@ -113,4 +116,53 @@ export async function fetchAllFacilitiesForMap(maxFacilities = 600): Promise<Fac
     page += 1;
   }
   return facilities.slice(0, maxFacilities);
+}
+
+export async function listFacilityImages(facilityId: number): Promise<FacilityImage[]> {
+  const { data } = await api.get<FacilityImage[]>(`/api/v1/facilities/${facilityId}/images`);
+  return data;
+}
+
+export async function uploadFacilityImage(
+  facilityId: number,
+  file: File,
+  caption?: string,
+): Promise<FacilityImage> {
+  const form = new FormData();
+  form.append("file", file);
+  if (caption) form.append("caption", caption);
+  const { data } = await api.post<FacilityImage>(
+    `/api/v1/facilities/${facilityId}/images`,
+    form,
+  );
+  return data;
+}
+
+export async function deleteFacilityImage(
+  facilityId: number,
+  imageId: number,
+): Promise<void> {
+  await api.delete(`/api/v1/facilities/${facilityId}/images/${imageId}`);
+}
+
+export function facilityImageUrl(facilityId: number, imageId: number): string {
+  return `${API_BASE_URL}/api/v1/facilities/${facilityId}/images/${imageId}/content`;
+}
+
+export interface NearbyQuery {
+  latitude: number;
+  longitude: number;
+  radius_km?: number;
+  limit?: number;
+  facility_type?: string;
+  availability?: AvailabilityFilter;
+  search?: string;
+}
+
+export async function listNearbyFacilities(query: NearbyQuery): Promise<NearbyFacility[]> {
+  const params = Object.fromEntries(
+    Object.entries(query).filter(([, value]) => value !== undefined && value !== "" && value !== null),
+  );
+  const { data } = await api.get<NearbyFacility[]>("/api/v1/facilities/nearby", { params });
+  return data;
 }

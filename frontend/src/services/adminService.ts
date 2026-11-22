@@ -1,8 +1,11 @@
 import type {
+  AuditLogListResponse,
   DataOrigin,
   FacilityImportPreview,
   FacilityImportResult,
   FacilityListResponse,
+  User,
+  UserListResponse,
   VerificationEvent,
   VerificationResult,
   VerificationStatus,
@@ -82,4 +85,50 @@ export async function getVerificationHistory(facilityId: number): Promise<Verifi
     `/api/v1/admin/facilities/${facilityId}/verification-history`,
   );
   return data;
+}
+
+export interface UserQuery {
+  search?: string;
+  role?: "citizen" | "admin";
+  locked?: boolean;
+  page?: number;
+  page_size?: number;
+}
+
+export interface UserUpdatePayload {
+  role?: "citizen" | "admin";
+  is_locked?: boolean;
+}
+
+export interface AuditLogQuery {
+  action?: string;
+  actor_id?: number;
+  page?: number;
+  page_size?: number;
+}
+
+export async function listUsers(query: UserQuery = {}): Promise<UserListResponse> {
+  const params = Object.fromEntries(
+    Object.entries(query).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<UserListResponse>("/api/v1/admin/users", { params });
+  return data;
+}
+
+export async function updateUser(userId: number, payload: UserUpdatePayload): Promise<User> {
+  const { data } = await api.patch<User>(`/api/v1/admin/users/${userId}`, payload);
+  return data;
+}
+
+export async function listAuditLogs(query: AuditLogQuery = {}): Promise<AuditLogListResponse> {
+  const params = Object.fromEntries(
+    Object.entries(query).filter(([, value]) => value !== undefined && value !== ""),
+  );
+  const { data } = await api.get<AuditLogListResponse>("/api/v1/admin/audit-logs", { params });
+  return data;
+}
+
+export async function getAuditActions(): Promise<string[]> {
+  const { data } = await api.get<{ actions: string[] }>("/api/v1/admin/audit-logs/meta/actions");
+  return data.actions;
 }

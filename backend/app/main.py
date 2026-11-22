@@ -10,12 +10,32 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api.routes import admin, auth, dashboard, data, facilities, predictions
+from app.api.routes import (
+    admin,
+    admin_complaints,
+    admin_users,
+    auth,
+    complaints,
+    dashboard,
+    data,
+    facilities,
+    geo,
+    ml,
+    notifications,
+    predictions,
+)
 from app.core.config import settings
 from app.core.logging import configure_logging
+from app.core.rate_limit import RateLimitMiddleware
+from app.core.validation import validate_environment
 from app.database.session import engine, init_db
 from app.ml.model_store import ModelUnavailableError, model_store
+from app.services.auth_service import AuthError
+from app.services.complaint_service import ComplaintError
+from app.services.facility_image_service import FacilityImageError
 from app.services.import_service import ImportRequestError
+from app.services.model_registry_service import RegistryError
+from app.services.notification_service import NotificationError
 from app.services.prediction_service import PredictionError
 from app.services.seed import seed_if_empty
 
@@ -26,8 +46,15 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     configure_logging()
     logger.info("Starting %s (%s)", settings.app_name, settings.environment)
-    if settings.environment != "development" and settings.secret_key.startswith("dev-only"):
-        logger.warning("SECRET_KEY is still the development default - configure a secure value")
+    report = validate_environment(settings)
+    for warning in report.warnings:
+        logger.warning("Configuration: %s", warning)
+    if report.errors:
+        for error in report.errors:
+            logger.error("Configuration: %s", error)
+        raise RuntimeError(
+            "Unsafe production configuration: " + "; ".join(report.errors)
+        )
     init_db()
     if model_store.is_available():
         summary = model_store.summary() or {}
@@ -53,11 +80,21 @@ app = FastAPI(
     lifespan=lifespan,
     contact={"name": "SevaTrack AI", "email": settings.admin_email},
     license_info={"name": "MIT"},
+    docs_url="/docs" if settings.enable_api_docs else None,
+    redoc_url="/redoc" if settings.enable_api_docs else None,
+    openapi_url="/openapi.json" if settings.enable_api_docs else None,
     openapi_tags=[
         {"name": "Authentication", "description": "JWT registration and login"},
         {"name": "Facilities", "description": "Browse, search and administer facilities"},
         {"name": "Predictions", "description": "Availability, reliability and failure-risk inference"},
         {"name": "Dashboard", "description": "Citizen dashboard and AI analytics aggregates"},
+        {
+            "name": "Complaints",
+            "description": (
+                "Authenticated citizens submit facility reports and track only their own "
+                "complaints. Attachments are private and streamed only to the owner or an admin."
+            ),
+        },
         {
             "name": "Administrator",
             "description": (
@@ -68,6 +105,7 @@ app = FastAPI(
     ],
 )
 
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
@@ -81,10 +119,25 @@ app.add_middleware(
 api_prefix = settings.api_v1_prefix
 app.include_router(auth.router, prefix=api_prefix)
 app.include_router(facilities.router, prefix=api_prefix)
+app.include_router(geo.router, prefix=api_prefix)
 app.include_router(predictions.router, prefix=api_prefix)
 app.include_router(dashboard.router, prefix=api_prefix)
+app.include_router(complaints.router, prefix=api_prefix)
 app.include_router(admin.router, prefix=api_prefix)
+app.include_router(admin_complaints.router, prefix=api_prefix)
+app.include_router(admin_users.router, prefix=api_prefix)
 app.include_router(data.router, prefix=api_prefix)
+app.include_router(ml.router, prefix=api_prefix)
+app.include_router(notifications.router, prefix=api_prefix)
+
+
+@app.exception_handler(AuthError)
+async def auth_error_handler(request: Request, exc: AuthError) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
+        headers=exc.headers,
+    )
 
 
 @app.exception_handler(PredictionError)
@@ -100,6 +153,26 @@ async def model_error_handler(request: Request, exc: ModelUnavailableError) -> J
 @app.exception_handler(ImportRequestError)
 async def import_error_handler(request: Request, exc: ImportRequestError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(ComplaintError)
+async def complaint_error_handler(request: Request, exc: ComplaintError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(FacilityImageError)
+async def facility_image_error_handler(request: Request, exc: FacilityImageError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(RegistryError)
+async def registry_error_handler(request: Request, exc: RegistryError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
+@app.exception_handler(NotificationError)
+async def notification_error_handler(request: Request, exc: NotificationError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 
 @app.exception_handler(RequestValidationError)
@@ -124,7 +197,7 @@ def root() -> dict:
         "name": settings.app_name,
         "version": settings.version,
         "motto": "Track Services. Predict Availability. Improve Reliability.",
-        "docs": "/docs",
+        "docs": "/docs" if settings.enable_api_docs else None,
         "health": "/health",
         "disclaimer": (
             "Facility records have mixed provenance and are labelled as synthetic demo, "

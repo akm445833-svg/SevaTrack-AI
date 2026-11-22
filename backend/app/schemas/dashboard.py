@@ -66,6 +66,10 @@ class ModelScore(BaseModel):
     recall: float
     f1: float
     brier_score: float
+    log_loss: float | None = None
+    ece: float | None = None
+    mae: float | None = None
+    rmse: float | None = None
 
 
 class FeatureImportance(BaseModel):
@@ -77,7 +81,9 @@ class ModelPerformance(BaseModel):
     version: str
     trained_at: str | None
     selected: str
+    calibrated: bool = False
     scores: list[ModelScore]
+    baselines: list[ModelScore] = []
     top_features: list[FeatureImportance]
     training: dict[str, object]
 

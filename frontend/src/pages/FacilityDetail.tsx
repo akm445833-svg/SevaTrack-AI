@@ -34,6 +34,7 @@ import { extractErrorMessage } from "@/services/api";
 import { Badge, RiskBadge, QualityBadge } from "@/components/Badge";
 import { ORIGIN_LABELS, ProvenanceBadges, VERIFICATION_LABELS } from "@/components/Provenance";
 import { ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
+import { FacilityImages } from "@/components/FacilityImages";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ScoreGauge } from "@/charts/ScoreGauge";
 import { OperationalChart } from "@/charts/OperationalChart";
@@ -97,7 +98,7 @@ function FactorList({ factors }: { factors: ContributingFactor[] }) {
 export function FacilityDetail() {
   const { facilityId } = useParams<{ facilityId: string }>();
   const id = Number(facilityId);
-  const { isAdmin } = useAuth();
+  const { isAdmin, user } = useAuth();
 
   const detail = useFetch(() => getFacility(id), [id], { enabled: Number.isFinite(id) });
   const history = useFetch(() => getFacilityHistory(id), [id], { enabled: Number.isFinite(id) });
@@ -172,8 +173,14 @@ export function FacilityDetail() {
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to explorer
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <ProvenanceBadges origin={facility.data_origin} status={facility.verification_status} />
+          {user ? (
+            <Link to={`/complaints/new?facility=${facility.id}`} className="btn-secondary">
+              <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+              Report an issue
+            </Link>
+          ) : null}
           {isAdmin ? (
             <Link to={`/admin?facility=${facility.id}`} className="btn-secondary">
               <Wrench className="h-4 w-4" aria-hidden="true" />
@@ -417,6 +424,8 @@ export function FacilityDetail() {
           )}
         </div>
       </div>
+
+      <FacilityImages facilityId={facility.id} />
 
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="card-pad lg:col-span-3">

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
+from app.core.config import settings
 from app.core.constants import DATA_ORIGINS, VERIFICATION_STATUSES
 from app.database.session import get_db
 from app.models import Facility, FacilityVerificationEvent, User
@@ -16,8 +17,9 @@ from app.schemas.verification import (
     VerificationRequest,
     VerificationResult,
 )
-from app.services import dashboard_service, facility_service, import_service
+from app.services import dashboard_service, facility_image_service, facility_service, import_service
 from app.services.prediction_service import refresh_predictions
+from app.services.storage import StorageError, get_storage
 from app.utils.dates import utcnow
 
 router = APIRouter(
@@ -235,4 +237,61 @@ def provenance_options() -> dict:
     return {
         "data_origins": DATA_ORIGINS,
         "verification_statuses": VERIFICATION_STATUSES,
+    }
+
+
+@router.get("/storage/orphans")
+def storage_orphans(
+    grace_hours: int = Query(default=settings.orphan_grace_hours, ge=0, le=24 * 365),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Report stored files without a database row (read-only, no deletion)."""
+    try:
+        orphans = facility_image_service.orphan_candidates(db, grace_hours)
+        missing = facility_image_service.missing_database_files(db)
+    except StorageError as exc:
+        raise HTTPException(status_code=503, detail=exc.detail) from None
+    return {
+        "backend": settings.storage_backend,
+        "grace_hours": grace_hours,
+        "orphan_count": len(orphans),
+        "orphans": orphans,
+        "missing_file_count": len(missing),
+        "missing_files": missing,
+    }
+
+
+@router.post("/storage/cleanup")
+def cleanup_storage(
+    dry_run: bool = Query(default=True),
+    grace_hours: int = Query(default=settings.orphan_grace_hours, ge=0, le=24 * 365),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Delete orphaned uploads past the grace period. Dry-run unless explicit."""
+    try:
+        orphans = facility_image_service.orphan_candidates(db, grace_hours)
+    except StorageError as exc:
+        raise HTTPException(status_code=503, detail=exc.detail) from None
+
+    deleted: list[dict] = []
+    failed: list[dict] = []
+    if not dry_run:
+        for item in orphans:
+            try:
+                if get_storage(item["scope"]).delete(item["key"]):
+                    deleted.append(item)
+                else:
+                    failed.append({**item, "error": "delete returned false"})
+            except StorageError as exc:
+                failed.append({**item, "error": exc.detail})
+
+    return {
+        "dry_run": dry_run,
+        "grace_hours": grace_hours,
+        "orphan_count": len(orphans),
+        "orphans": orphans,
+        "deleted_count": len(deleted),
+        "deleted": deleted,
+        "failed_count": len(failed),
+        "failed": failed,
     }

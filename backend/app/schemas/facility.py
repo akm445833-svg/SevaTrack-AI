@@ -143,6 +143,10 @@ class FacilityListResponse(BaseModel):
     pages: int
 
 
+class NearbyFacility(FacilityListItem):
+    distance_km: float = Field(ge=0)
+
+
 class FacilityDeleteResponse(BaseModel):
     message: str
     facility_id: int

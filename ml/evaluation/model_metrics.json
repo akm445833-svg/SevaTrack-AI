@@ -1,6 +1,34 @@
 {
-  "version": "sevatrack-20261121-1.0",
-  "trained_at": "2026-11-21T18:12:59.228975+00:00",
+  "version": "sevatrack-20261122-164332",
+  "trained_at": "2026-11-22T16:43:32.841283+00:00",
+  "dataset": {
+    "validated": true,
+    "validated_at": "2026-11-22T16:43:01.780101+00:00",
+    "generated_at": "2026-11-21T18:07:13.718239+00:00",
+    "date_range": [
+      "2026-05-25",
+      "2026-11-20"
+    ],
+    "facilities": 520,
+    "rows": {
+      "facilities": 520,
+      "operational_records": 92448,
+      "maintenance_records": 1942,
+      "complaints": 6081
+    },
+    "synthetic_ratio": 1.0,
+    "separation": "Training reads only the generated CSV set under ml/data/raw. Live citizen complaints and imported facility records are never used.",
+    "warnings": [],
+    "sha256": "529a7c7a342e808c80dcb1db58c986fba2138b86c94faacf89248f113c185023",
+    "dataset_version": "synthetic-529a7c7a342e",
+    "size_bytes": 6362352,
+    "files": [
+      "facilities.csv",
+      "operational_records.csv",
+      "maintenance_records.csv",
+      "complaints.csv"
+    ]
+  },
   "training": {
     "rows": 81650,
     "train_rows": 61637,
@@ -10,138 +38,464 @@
     "test_start": "2026-10-13",
     "availability_positive_rate": 0.6335211267605634,
     "failure_positive_rate": 0.8395590936925903,
-    "split": "chronological (80/20 with 7-day purge)"
+    "split": "chronological (80/20 with 7-day purge)",
+    "selection": "chronological validation tail (last 15% of train)",
+    "calibration": "sigmoid (Platt) on the validation tail",
+    "dataset_version": "synthetic-529a7c7a342e"
   },
   "availability": {
     "selected": "logistic_regression",
     "selected_metrics": {
-      "roc_auc": 0.6943906005725841,
-      "accuracy": 0.6913986354775828,
-      "precision": 0.741175518134715,
-      "recall": 0.8304608127721336,
-      "f1": 0.7832819986310746,
-      "brier_score": 0.20461519418222174,
+      "roc_auc": 0.6943507798469377,
+      "accuracy": 0.6978557504873294,
+      "precision": 0.7118501956400224,
+      "recall": 0.9241654571843251,
+      "f1": 0.804231133564888,
+      "brier_score": 0.1990845754288104,
+      "log_loss": 0.5834009095314457,
+      "ece": 0.0320752609031019,
+      "mae": 0.3933405791167503,
+      "rmse": 0.4461889458837034,
       "positive_rate": 0.6715399610136452
     },
+    "calibrated": true,
     "models": {
       "logistic_regression": {
-        "roc_auc": 0.6943906005725841,
-        "accuracy": 0.6913986354775828,
-        "precision": 0.741175518134715,
-        "recall": 0.8304608127721336,
-        "f1": 0.7832819986310746,
-        "brier_score": 0.20461519418222174,
+        "roc_auc": 0.6943507798469377,
+        "accuracy": 0.6930433723196882,
+        "precision": 0.7385032278632342,
+        "recall": 0.8405297532656023,
+        "f1": 0.7862203555216155,
+        "brier_score": 0.20372398320933804,
+        "log_loss": 0.5955151711970245,
+        "ece": 0.07306588387709106,
+        "mae": 0.419534278555133,
+        "rmse": 0.4513579324763641,
         "positive_rate": 0.6715399610136452
       },
       "random_forest": {
-        "roc_auc": 0.6935034244141727,
-        "accuracy": 0.675682261208577,
-        "precision": 0.7611803519061584,
-        "recall": 0.7534470246734397,
-        "f1": 0.7572939460247994,
-        "brier_score": 0.21037012102659866,
+        "roc_auc": 0.6895015844846745,
+        "accuracy": 0.6697124756335283,
+        "precision": 0.7629059508165947,
+        "recall": 0.737300435413643,
+        "f1": 0.7498846757080911,
+        "brier_score": 0.2142775126412998,
+        "log_loss": 0.6184582259135165,
+        "ece": 0.12305894368181748,
+        "mae": 0.4416438248977665,
+        "rmse": 0.46290119101304955,
         "positive_rate": 0.6715399610136452
       },
       "xgboost": {
-        "roc_auc": 0.6881092217734814,
-        "accuracy": 0.6734283625730995,
-        "precision": 0.7557582874175774,
-        "recall": 0.7589804063860668,
-        "f1": 0.7573659198913781,
-        "brier_score": 0.20909894124706677,
+        "roc_auc": 0.6833140291696994,
+        "accuracy": 0.6547880116959064,
+        "precision": 0.7677696690992702,
+        "recall": 0.6966618287373004,
+        "f1": 0.7304893708089599,
+        "brier_score": 0.21974295830272575,
+        "log_loss": 0.6307375144751967,
+        "ece": 0.13639797403687723,
+        "mae": 0.44244099727406966,
+        "rmse": 0.4687674885300022,
         "positive_rate": 0.6715399610136452
       }
     },
+    "validation": {
+      "logistic_regression": {
+        "roc_auc": 0.6947606018500775,
+        "accuracy": 0.6608263032662773,
+        "precision": 0.7214770657393608,
+        "recall": 0.7497848907244881,
+        "f1": 0.7353586497890295,
+        "brier_score": 0.2166142216530066,
+        "log_loss": 0.6243186096842732,
+        "ece": 0.09285439869523775,
+        "mae": 0.4381512608787341,
+        "rmse": 0.46541832973466635,
+        "positive_rate": 0.6284879948085659
+      },
+      "random_forest": {
+        "roc_auc": 0.6884708692568955,
+        "accuracy": 0.6481721825654337,
+        "precision": 0.7365014792899408,
+        "recall": 0.6854241954913096,
+        "f1": 0.710045458597023,
+        "brier_score": 0.21988480634864066,
+        "log_loss": 0.6301402969321614,
+        "ece": 0.10030635055566468,
+        "mae": 0.4471699511863904,
+        "rmse": 0.46891876305884866,
+        "positive_rate": 0.6284879948085659
+      },
+      "xgboost": {
+        "roc_auc": 0.6801790360449251,
+        "accuracy": 0.6296776984642007,
+        "precision": 0.7371349095966621,
+        "recall": 0.6384443297194975,
+        "f1": 0.6842493544817411,
+        "brier_score": 0.22539772371820574,
+        "log_loss": 0.6422528266430482,
+        "ece": 0.11605103594749978,
+        "mae": 0.44964948392358534,
+        "rmse": 0.4747607015309984,
+        "positive_rate": 0.6284879948085659
+      }
+    },
+    "baselines": {
+      "prevalence": {
+        "roc_auc": 0.5,
+        "accuracy": 0.6715399610136452,
+        "precision": 0.6715399610136452,
+        "recall": 1.0,
+        "f1": 0.8034985422740525,
+        "brier_score": 0.223117807069587,
+        "log_loss": 0.6385937264910396,
+        "ece": 0.050435754124925625,
+        "mae": 0.45845157814344134,
+        "rmse": 0.4723534768259751,
+        "positive_rate": 0.6715399610136452
+      },
+      "recent_uptime_rule": {
+        "roc_auc": 0.6133169658430702,
+        "accuracy": 0.6616106237816765,
+        "precision": 0.7450927668728152,
+        "recall": 0.7540820029027576,
+        "f1": 0.7495604346061945,
+        "brier_score": 0.3383893762183236,
+        "log_loss": 4.675022661453167,
+        "ece": 0.33838937621832366,
+        "mae": 0.3383893762183236,
+        "rmse": 0.5817124514898435,
+        "positive_rate": 0.6715399610136452
+      }
+    },
+    "calibration": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 0,
+        "mean_probability": null,
+        "observed_rate": null
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 34,
+        "mean_probability": 0.1773,
+        "observed_rate": 0.2647
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 255,
+        "mean_probability": 0.2608,
+        "observed_rate": 0.3333
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 759,
+        "mean_probability": 0.357,
+        "observed_rate": 0.3874
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 1056,
+        "mean_probability": 0.4479,
+        "observed_rate": 0.4242
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 1623,
+        "mean_probability": 0.5531,
+        "observed_rate": 0.5145
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 3174,
+        "mean_probability": 0.6544,
+        "observed_rate": 0.6213
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 5483,
+        "mean_probability": 0.754,
+        "observed_rate": 0.7193
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 4032,
+        "mean_probability": 0.8279,
+        "observed_rate": 0.8524
+      },
+      {
+        "lower": 0.9,
+        "upper": 1.0,
+        "count": 0,
+        "mean_probability": null,
+        "observed_rate": null
+      }
+    ],
     "feature_importance": {
-      "facility_type_code": 0.0012148234334151368,
-      "uptime_mean_7d": 0.036047622467684,
-      "uptime_mean_30d": 0.4104123828347845,
-      "downtime_sum_7d": 0.020377246146686758,
-      "downtime_sum_30d": 0.10238882600447817,
-      "downtime_days_30d": 0.0163812126119436,
-      "downtime_days_90d": 0.15783457808430135,
-      "utilization_mean_7d": 0.024934041171627182,
-      "utilization_mean_30d": 0.002149636841720592,
-      "maintenance_count_30d": 0.006308058568610142,
-      "maintenance_downtime_90d": 0.0011543131738427183,
-      "maintenance_completion_ratio_90d": 0.005538960223841253,
-      "days_since_last_maintenance": 0.0056322871353694974,
-      "complaint_count_30d": 0.016724221118650306,
-      "complaint_count_90d": 0.010927911078455308,
-      "avg_resolution_hours_90d": 0.030358419949139747,
-      "open_complaint_ratio_90d": 0.005150886365194743,
-      "days_since_last_complaint": 0.014254585869791506,
-      "record_count_30d": 0.010166263413509319,
-      "days_since_last_record": 0.0020631452948361626,
-      "day_of_week": 0.0010312225358465933,
-      "is_weekend": 0.00962136646613944,
-      "month": 0.10932798921013195
+      "facility_type_code": 0.005653422998639418,
+      "uptime_mean_7d": 0.03363785388248736,
+      "uptime_mean_30d": 0.4284828932506961,
+      "downtime_sum_7d": 0.01510146201372984,
+      "downtime_sum_30d": 0.09372383531403869,
+      "downtime_days_30d": 0.009665917101793962,
+      "downtime_days_90d": 0.14960676363311326,
+      "utilization_mean_7d": 0.025856741079486212,
+      "utilization_mean_30d": 0.010883852551403818,
+      "maintenance_count_30d": 0.002260180738409544,
+      "maintenance_downtime_90d": 0.0028952966887760825,
+      "maintenance_completion_ratio_90d": 0.007842675962466832,
+      "days_since_last_maintenance": 0.006041344602476418,
+      "complaint_count_30d": 0.02210331820106685,
+      "complaint_count_90d": 0.006561753586454241,
+      "avg_resolution_hours_90d": 0.033600769727471794,
+      "open_complaint_ratio_90d": 0.0018357373129540145,
+      "days_since_last_complaint": 0.014195481491150998,
+      "record_count_30d": 0.01150938442282622,
+      "days_since_last_record": 0.0043214531487770795,
+      "day_of_week": 0.002612703423839014,
+      "is_weekend": 0.010464220154385787,
+      "month": 0.10114293871355645
     }
   },
   "failure": {
     "selected": "logistic_regression",
     "selected_metrics": {
-      "roc_auc": 0.862602332332657,
-      "accuracy": 0.6407772904483431,
-      "precision": 0.9638743455497382,
-      "recall": 0.5671159029649596,
-      "f1": 0.7140848484848484,
-      "brier_score": 0.23375884248010995,
+      "roc_auc": 0.8625520085896031,
+      "accuracy": 0.8291910331384016,
+      "precision": 0.9054559936280366,
+      "recall": 0.8754716981132076,
+      "f1": 0.890211433046202,
+      "brier_score": 0.11821605567263192,
+      "log_loss": 0.3723462501286897,
+      "ece": 0.0557845320972781,
+      "mae": 0.24337260210015943,
+      "rmse": 0.34382561811568363,
       "positive_rate": 0.7909965886939572
     },
+    "calibrated": true,
     "models": {
       "logistic_regression": {
-        "roc_auc": 0.862602332332657,
-        "accuracy": 0.6407772904483431,
-        "precision": 0.9638743455497382,
-        "recall": 0.5671159029649596,
-        "f1": 0.7140848484848484,
-        "brier_score": 0.23375884248010995,
+        "roc_auc": 0.8625520085896031,
+        "accuracy": 0.6332236842105263,
+        "precision": 0.9651349185145605,
+        "recall": 0.5564112437427802,
+        "f1": 0.7058766059303405,
+        "brier_score": 0.23841646290585014,
+        "log_loss": 0.6756395159044426,
+        "ece": 0.2974632233496525,
+        "mae": 0.3750768741839996,
+        "rmse": 0.488279083010782,
         "positive_rate": 0.7909965886939572
       },
       "random_forest": {
-        "roc_auc": 0.8549233825501187,
-        "accuracy": 0.8183479532163743,
-        "precision": 0.9108683151236343,
-        "recall": 0.8539083557951482,
-        "f1": 0.8814691151919867,
-        "brier_score": 0.13107860485166314,
+        "roc_auc": 0.8503330581089966,
+        "accuracy": 0.8218810916179338,
+        "precision": 0.8934073668569641,
+        "recall": 0.8797843665768194,
+        "f1": 0.8865435356200527,
+        "brier_score": 0.12733261886530642,
+        "log_loss": 0.396554669448447,
+        "ece": 0.08164918368552318,
+        "mae": 0.27391074009514416,
+        "rmse": 0.35683696398398307,
         "positive_rate": 0.7909965886939572
       },
       "xgboost": {
-        "roc_auc": 0.8555081772154428,
-        "accuracy": 0.7570662768031189,
-        "precision": 0.936366281889611,
-        "recall": 0.7433962264150943,
-        "f1": 0.8287971151369451,
-        "brier_score": 0.16653877959971722,
+        "roc_auc": 0.8429090490372554,
+        "accuracy": 0.7753411306042886,
+        "precision": 0.918369183691837,
+        "recall": 0.785829803619561,
+        "f1": 0.8469455511288181,
+        "brier_score": 0.1494363344636013,
+        "log_loss": 0.4498059232290178,
+        "ece": 0.13761144900160296,
+        "mae": 0.28761586464056926,
+        "rmse": 0.38656996063274407,
         "positive_rate": 0.7909965886939572
       }
     },
+    "validation": {
+      "logistic_regression": {
+        "roc_auc": 0.878403811075174,
+        "accuracy": 0.7253947653039152,
+        "precision": 0.9682133723054439,
+        "recall": 0.6914546640574037,
+        "f1": 0.8067585052134866,
+        "brier_score": 0.17694295445761618,
+        "log_loss": 0.508504153964334,
+        "ece": 0.2297728679475077,
+        "mae": 0.3141682673030406,
+        "rmse": 0.4206458777375765,
+        "positive_rate": 0.8290071382219338
+      },
+      "random_forest": {
+        "roc_auc": 0.8728090794426476,
+        "accuracy": 0.8476097772009518,
+        "precision": 0.9159574468085107,
+        "recall": 0.8986301369863013,
+        "f1": 0.9072110635495555,
+        "brier_score": 0.10589998603106986,
+        "log_loss": 0.3362511384193401,
+        "ece": 0.07645971854654927,
+        "mae": 0.23413946486142523,
+        "rmse": 0.3254227804427186,
+        "positive_rate": 0.8290071382219338
+      },
+      "xgboost": {
+        "roc_auc": 0.862023383517496,
+        "accuracy": 0.8140817650876054,
+        "precision": 0.9292520935604967,
+        "recall": 0.8396607958251794,
+        "f1": 0.8821876499211843,
+        "brier_score": 0.12527831910265652,
+        "log_loss": 0.38456994844354575,
+        "ece": 0.12275884035638715,
+        "mae": 0.25604680176883154,
+        "rmse": 0.3539467743922192,
+        "positive_rate": 0.8290071382219338
+      }
+    },
+    "baselines": {
+      "prevalence": {
+        "roc_auc": 0.5,
+        "accuracy": 0.7909965886939572,
+        "precision": 0.7909965886939572,
+        "recall": 1.0,
+        "f1": 0.8833032890037754,
+        "brier_score": 0.16954374633082867,
+        "log_loss": 0.5280136318033495,
+        "ece": 0.06498277435096678,
+        "mae": 0.29282243941695857,
+        "rmse": 0.41175690198323167,
+        "positive_rate": 0.7909965886939572
+      },
+      "recent_downtime_rule": {
+        "roc_auc": 0.6744033174165605,
+        "accuracy": 0.7875243664717348,
+        "precision": 0.8634519709146575,
+        "recall": 0.8687716596072391,
+        "f1": 0.8661036468330134,
+        "brier_score": 0.2124756335282651,
+        "log_loss": 2.9354601458415295,
+        "ece": 0.21247563352826507,
+        "mae": 0.2124756335282651,
+        "rmse": 0.460950792957627,
+        "positive_rate": 0.7909965886939572
+      }
+    },
+    "calibration": [
+      {
+        "lower": 0.0,
+        "upper": 0.1,
+        "count": 0,
+        "mean_probability": null,
+        "observed_rate": null
+      },
+      {
+        "lower": 0.1,
+        "upper": 0.2,
+        "count": 181,
+        "mean_probability": 0.1782,
+        "observed_rate": 0.1878
+      },
+      {
+        "lower": 0.2,
+        "upper": 0.3,
+        "count": 1094,
+        "mean_probability": 0.2564,
+        "observed_rate": 0.266
+      },
+      {
+        "lower": 0.3,
+        "upper": 0.4,
+        "count": 1268,
+        "mean_probability": 0.3461,
+        "observed_rate": 0.4132
+      },
+      {
+        "lower": 0.4,
+        "upper": 0.5,
+        "count": 1318,
+        "mean_probability": 0.4493,
+        "observed_rate": 0.5827
+      },
+      {
+        "lower": 0.5,
+        "upper": 0.6,
+        "count": 1156,
+        "mean_probability": 0.5507,
+        "observed_rate": 0.7163
+      },
+      {
+        "lower": 0.6,
+        "upper": 0.7,
+        "count": 1154,
+        "mean_probability": 0.6515,
+        "observed_rate": 0.7721
+      },
+      {
+        "lower": 0.7,
+        "upper": 0.8,
+        "count": 1538,
+        "mean_probability": 0.7523,
+        "observed_rate": 0.8596
+      },
+      {
+        "lower": 0.8,
+        "upper": 0.9,
+        "count": 1744,
+        "mean_probability": 0.8545,
+        "observed_rate": 0.91
+      },
+      {
+        "lower": 0.9,
+        "upper": 1.0,
+        "count": 6963,
+        "mean_probability": 0.9752,
+        "observed_rate": 0.968
+      }
+    ],
     "feature_importance": {
-      "facility_type_code": 0.006527285330801923,
-      "uptime_mean_7d": 0.10894181847098808,
-      "uptime_mean_30d": 0.39737365073813763,
-      "downtime_sum_7d": 0.08606835566023986,
-      "downtime_sum_30d": 0.02469791524782049,
-      "downtime_days_30d": 0.06780425128126297,
-      "downtime_days_90d": 0.136066099504263,
-      "utilization_mean_7d": 0.020674592724236694,
-      "utilization_mean_30d": 0.013625655535599404,
-      "maintenance_count_30d": 0.003921684896233502,
-      "maintenance_downtime_90d": 0.0015459877397113841,
-      "maintenance_completion_ratio_90d": 0.0006568666782014156,
-      "days_since_last_maintenance": 0.0037548066068998995,
-      "complaint_count_30d": 0.006389036934602561,
-      "complaint_count_90d": 0.010307674017706134,
-      "avg_resolution_hours_90d": 0.017651622925858427,
-      "open_complaint_ratio_90d": 0.0049633119944821075,
-      "days_since_last_complaint": 0.003127341058526894,
-      "record_count_30d": 0.011392385197002074,
-      "days_since_last_record": 0.001393178966007016,
-      "day_of_week": 0.0019028039953391577,
-      "is_weekend": 0.0014579968496484159,
-      "month": 0.06975567764643113
+      "facility_type_code": 0.007409103214550643,
+      "uptime_mean_7d": 0.10143093665073113,
+      "uptime_mean_30d": 0.4201639042839208,
+      "downtime_sum_7d": 0.09186095301572719,
+      "downtime_sum_30d": 0.00417671729651288,
+      "downtime_days_30d": 0.07094199202848656,
+      "downtime_days_90d": 0.14366669559297582,
+      "utilization_mean_7d": 0.01268567568833173,
+      "utilization_mean_30d": 0.004067299308142807,
+      "maintenance_count_30d": 0.002527368606474593,
+      "maintenance_downtime_90d": 0.0003085988818721569,
+      "maintenance_completion_ratio_90d": 0.000566781015817128,
+      "days_since_last_maintenance": 0.003907302791005564,
+      "complaint_count_30d": 0.017387537071329135,
+      "complaint_count_90d": 0.004193585734935993,
+      "avg_resolution_hours_90d": 0.019808015910995572,
+      "open_complaint_ratio_90d": 0.00540006722817002,
+      "days_since_last_complaint": 0.004594167946003639,
+      "record_count_30d": 0.01569673770478195,
+      "days_since_last_record": 0.00021584225687277828,
+      "day_of_week": 0.0031371923128497323,
+      "is_weekend": 0.0007870516233732417,
+      "month": 0.06506647383613919
     }
+  },
+  "anomaly": {
+    "decision_mean": 0.10026746847078552,
+    "decision_std": 0.04210036058535116,
+    "contamination": 0.03,
+    "train_flag_rate": 0.030014439378944466,
+    "test_flag_rate": 0.015046296296296295
   }
 }

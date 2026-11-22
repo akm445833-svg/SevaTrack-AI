@@ -1,0 +1,125 @@
+"""Startup validation of security-relevant configuration.
+
+Production deployments fail fast on unsafe settings; development surfaces the
+same findings as warnings so local work is not blocked.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from app.core.config import Settings
+
+_DEV_SECRET_MARKER = "dev-only"
+_WEAK_ADMIN_PASSWORDS = {
+    "admin@12345",
+    "admin@123",
+    "admin12345",
+    "password",
+    "changeme",
+    "admin",
+}
+SUPPORTED_STORAGE_BACKENDS = {"local", "s3"}
+
+
+@dataclass
+class EnvironmentReport:
+    errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
+
+
+def _weak_admin_password(password: str) -> bool:
+    candidate = (password or "").strip()
+    return candidate.lower() in _WEAK_ADMIN_PASSWORDS or len(candidate) < 12
+
+
+def validate_environment(settings: Settings) -> EnvironmentReport:
+    report = EnvironmentReport()
+    production = settings.is_production
+
+    def problem(message: str) -> None:
+        if production:
+            report.errors.append(message)
+        else:
+            report.warnings.append(message)
+
+    secret = settings.secret_key or ""
+    if secret.startswith(_DEV_SECRET_MARKER):
+        problem("SECRET_KEY is the development default; configure a unique production secret")
+    elif len(secret) < 32:
+        problem("SECRET_KEY should be at least 32 characters")
+
+    if _weak_admin_password(settings.admin_password):
+        problem("ADMIN_PASSWORD is a known default or shorter than 12 characters")
+
+    if "*" in settings.cors_origin_list:
+        # Invalid with credentialed CORS and dangerous even without credentials.
+        report.errors.append("CORS_ORIGINS cannot contain '*'")
+
+    if production and settings.database_url.startswith("sqlite"):
+        report.errors.append("DATABASE_URL must point to PostgreSQL in production")
+
+    if settings.storage_backend not in SUPPORTED_STORAGE_BACKENDS:
+        report.errors.append(
+            f"STORAGE_BACKEND must be one of {sorted(SUPPORTED_STORAGE_BACKENDS)}"
+        )
+    elif settings.storage_backend == "s3" and not settings.storage_s3_bucket:
+        report.errors.append("STORAGE_S3_BUCKET is required when STORAGE_BACKEND=s3")
+
+    if production and not settings.rate_limit_enabled:
+        report.errors.append("RATE_LIMIT_ENABLED must remain on in production")
+    if settings.api_rate_limit_per_minute <= 0 or settings.auth_rate_limit_per_minute <= 0:
+        if production:
+            report.errors.append("API and auth rate limits must be positive in production")
+        else:
+            report.warnings.append("A non-positive rate limit disables throttling for that scope")
+
+    if production and settings.expose_auth_tokens:
+        report.warnings.append(
+            "EXPOSE_AUTH_TOKENS is ignored outside development; configure an email "
+            "provider before relying on verification or reset links"
+        )
+    if settings.require_email_verification and production:
+        report.warnings.append(
+            "REQUIRE_EMAIL_VERIFICATION is on but no email delivery provider is "
+            "configured; verification tokens cannot be delivered"
+        )
+    if settings.access_token_expire_minutes > 1440:
+        report.warnings.append("ACCESS_TOKEN_EXPIRE_MINUTES is longer than 24 hours")
+    if settings.model_staleness_days <= 0:
+        problem("MODEL_STALENESS_DAYS must be positive so stale models are reported")
+    if settings.prediction_staleness_days <= 0:
+        problem("PREDICTION_STALENESS_DAYS must be positive so stale snapshots are reported")
+    if production and not settings.trust_proxy_headers:
+        report.warnings.append(
+            "TRUST_PROXY_HEADERS is off; client addresses behind a proxy will be "
+            "recorded as the proxy instead"
+        )
+
+    if settings.geocoding_enabled:
+        agent = (settings.geocoding_user_agent or "").strip()
+        if not agent or "example" in agent.lower():
+            problem(
+                "GEOCODING_USER_AGENT must identify the deployment; the public "
+                "Nominatim service blocks anonymous clients"
+            )
+        if settings.geocoding_cache_ttl_seconds <= 0:
+            problem("GEOCODING_CACHE_TTL_SECONDS must be positive while geocoding is enabled")
+        if settings.geocoding_rate_limit_per_minute <= 0:
+            problem(
+                "GEOCODING_RATE_LIMIT_PER_MINUTE must be positive while geocoding is enabled"
+            )
+        if (
+            "nominatim" in settings.geocoding_base_url.lower()
+            and settings.geocoding_min_interval_seconds < 1.0
+        ):
+            problem(
+                "GEOCODING_MIN_INTERVAL_SECONDS below 1.0 violates the public "
+                "Nominatim usage policy"
+            )
+        if not settings.geocoding_base_url.startswith("https://"):
+            report.warnings.append("GEOCODING_BASE_URL is not HTTPS")
+    return report

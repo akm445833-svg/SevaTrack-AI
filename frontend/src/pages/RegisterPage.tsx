@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Activity, AlertCircle, ArrowRight, Lock, Mail, User } from "lucide-react";
+import { Activity, AlertCircle, ArrowRight, BadgeCheck, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { extractErrorMessage } from "@/services/api";
+import { InlineNotice } from "@/components/Feedback";
+
+const PASSWORD_MIN_LENGTH = 10;
 
 export function RegisterPage() {
   const { register, user } = useAuth();
@@ -11,8 +14,43 @@ export function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  if (verificationToken) {
+    return (
+      <div className="container-page py-16">
+        <div className="card-pad mx-auto max-w-lg">
+          <h1 className="text-xl font-bold text-slate-900">Account created</h1>
+          <p className="mt-2 text-sm text-slate-600">
+            You are signed in. One step remains: verify your email address so you can recover the
+            account later.
+          </p>
+          <div className="mt-4">
+            <InlineNotice tone="warning" icon={BadgeCheck}>
+              <p className="font-semibold">Demo environment: no mail provider is configured.</p>
+              <p className="mt-1">
+                The API returned the one-time verification token directly. Use the button below to
+                confirm the address now.
+              </p>
+            </InlineNotice>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link
+              to={`/verify-email?token=${encodeURIComponent(verificationToken)}`}
+              className="btn-primary"
+            >
+              Verify email now
+            </Link>
+            <button type="button" className="btn-secondary" onClick={() => navigate("/dashboard")}>
+              Skip for now
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (user) {
     return (
@@ -35,8 +73,15 @@ export function RegisterPage() {
       setError("Please enter your name (at least 2 characters).");
       return;
     }
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (
+      password.length < PASSWORD_MIN_LENGTH ||
+      !/[a-z]/.test(password) ||
+      !/[A-Z]/.test(password) ||
+      !/\d/.test(password)
+    ) {
+      setError(
+        `Password must be at least ${PASSWORD_MIN_LENGTH} characters and include upper-case, lower-case and numeric characters.`,
+      );
       return;
     }
     if (password !== confirm) {
@@ -45,8 +90,12 @@ export function RegisterPage() {
     }
     setSubmitting(true);
     try {
-      await register({ name: name.trim(), email: email.trim(), password });
-      navigate("/dashboard", { replace: true });
+      const result = await register({ name: name.trim(), email: email.trim(), password });
+      if (result.verificationToken) {
+        setVerificationToken(result.verificationToken);
+      } else {
+        navigate("/dashboard", { replace: true });
+      }
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -146,13 +195,17 @@ export function RegisterPage() {
                 type="password"
                 autoComplete="new-password"
                 required
-                minLength={8}
+                minLength={PASSWORD_MIN_LENGTH}
                 className="input pl-9"
-                placeholder="At least 8 characters"
+                placeholder="At least 10 characters, mixed case and a digit"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
             </div>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Use at least {PASSWORD_MIN_LENGTH} characters with upper-case, lower-case and numeric
+              characters.
+            </p>
           </div>
           <div>
             <label htmlFor="register-confirm" className="label">

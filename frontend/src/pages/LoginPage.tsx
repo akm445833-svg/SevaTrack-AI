@@ -136,6 +136,11 @@ export function LoginPage() {
                 onChange={(event) => setPassword(event.target.value)}
               />
             </div>
+            <div className="mt-2 text-right">
+              <Link to="/forgot-password" className="text-xs font-semibold text-brand-700 hover:text-brand-900">
+                Forgot your password?
+              </Link>
+            </div>
           </div>
           <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
             {submitting ? "Signing in…" : "Sign in"}
