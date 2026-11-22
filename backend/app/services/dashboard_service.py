@@ -1,15 +1,25 @@
 """Aggregations that power the dashboards."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from statistics import mean
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
+from app.core.constants import COMPLAINT_STATUSES, COMPLAINT_TERMINAL_STATUSES
 from app.ml.model_store import model_store
-from app.models import Facility, Prediction
+from app.models import (
+    CitizenComplaint,
+    Facility,
+    FacilityVerificationEvent,
+    MaintenanceRecord,
+    OperationalRecord,
+    Prediction,
+)
 from app.services.data_service import DISCLAIMER
+from app.utils.dates import utcnow
 
 
 def latest_prediction_subquery(db: Session):
@@ -257,3 +267,169 @@ def build_risk_list(db: Session, limit: int = 50, risk: str | None = None) -> li
         }
         for prediction, facility in query.all()
     ]
+
+
+def build_operations_summary(db: Session) -> dict:
+    """Consolidated admin operations view: complaints, maintenance, verification,
+    data freshness and the latest prediction risk mix."""
+    now = utcnow()
+    today = now.date()
+
+    active_statuses = [
+        status
+        for status in COMPLAINT_STATUSES
+        if status not in COMPLAINT_TERMINAL_STATUSES
+    ]
+    pending_filter = CitizenComplaint.status.in_(active_statuses)
+    pending_count = db.query(func.count(CitizenComplaint.id)).filter(pending_filter).scalar() or 0
+    unassigned_count = (
+        db.query(func.count(CitizenComplaint.id))
+        .filter(pending_filter, CitizenComplaint.assigned_admin_id.is_(None))
+        .scalar()
+        or 0
+    )
+    oldest_pending = (
+        db.query(func.min(CitizenComplaint.created_at)).filter(pending_filter).scalar()
+    )
+    pending_over_week = (
+        db.query(func.count(CitizenComplaint.id))
+        .filter(pending_filter, CitizenComplaint.created_at <= now - timedelta(days=7))
+        .scalar()
+        or 0
+    )
+    status_rows = (
+        db.query(CitizenComplaint.status, func.count(CitizenComplaint.id))
+        .group_by(CitizenComplaint.status)
+        .all()
+    )
+
+    maintenance_cutoff = today - timedelta(days=30)
+    recent_maintenance = (
+        db.query(MaintenanceRecord, Facility.facility_name)
+        .join(Facility, Facility.id == MaintenanceRecord.facility_id)
+        .filter(MaintenanceRecord.maintenance_date >= maintenance_cutoff)
+        .order_by(MaintenanceRecord.maintenance_date.desc(), MaintenanceRecord.id.desc())
+        .all()
+    )
+    maintenance_status_counts: dict[str, int] = {}
+    maintenance_type_counts: dict[str, int] = {}
+    for record, _ in recent_maintenance:
+        maintenance_status_counts[record.maintenance_status] = (
+            maintenance_status_counts.get(record.maintenance_status, 0) + 1
+        )
+        maintenance_type_counts[record.maintenance_type] = (
+            maintenance_type_counts.get(record.maintenance_type, 0) + 1
+        )
+    upcoming_scheduled = sum(
+        1
+        for record, _ in recent_maintenance
+        if record.maintenance_status == "scheduled" and record.maintenance_date >= today
+    )
+
+    verification_counts = {
+        status: int(count)
+        for status, count in db.query(
+            Facility.verification_status, func.count(Facility.id)
+        )
+        .group_by(Facility.verification_status)
+        .all()
+    }
+    synthetic_count = (
+        db.query(func.count(Facility.id))
+        .filter(Facility.data_origin == "synthetic_demo")
+        .scalar()
+        or 0
+    )
+    verified_last_30 = (
+        db.query(func.count(FacilityVerificationEvent.id))
+        .filter(
+            FacilityVerificationEvent.action == "verified",
+            FacilityVerificationEvent.created_at >= now - timedelta(days=30),
+        )
+        .scalar()
+        or 0
+    )
+
+    last_records = dict(
+        db.query(
+            OperationalRecord.facility_id,
+            func.max(OperationalRecord.recorded_at),
+        )
+        .group_by(OperationalRecord.facility_id)
+        .all()
+    )
+    freshness = {"within_7_days": 0, "within_30_days": 0, "older_than_30_days": 0, "never": 0}
+    for (facility_id,) in db.query(Facility.id).all():
+        last = last_records.get(facility_id)
+        if last is None:
+            freshness["never"] += 1
+        elif last >= now - timedelta(days=7):
+            freshness["within_7_days"] += 1
+        elif last >= now - timedelta(days=30):
+            freshness["within_30_days"] += 1
+        else:
+            freshness["older_than_30_days"] += 1
+
+    rows = latest_prediction_rows(db)
+    risk_counts = {"Low": 0, "Moderate": 0, "High": 0, "Critical": 0}
+    for prediction, _ in rows:
+        if prediction.risk_category in risk_counts:
+            risk_counts[prediction.risk_category] += 1
+    stale_cutoff = now - timedelta(days=settings.prediction_staleness_days)
+    stale_predictions = sum(
+        1
+        for prediction, _ in rows
+        if prediction.prediction_timestamp is None or prediction.prediction_timestamp < stale_cutoff
+    )
+
+    return {
+        "generated_at": now,
+        "pending_complaints": {
+            "active": int(pending_count),
+            "unassigned": int(unassigned_count),
+            "older_than_7_days": int(pending_over_week),
+            "oldest_created_at": oldest_pending,
+            "by_status": {str(status): int(count) for status, count in status_rows},
+        },
+        "maintenance": {
+            "last_30_days": len(recent_maintenance),
+            "upcoming_scheduled": int(upcoming_scheduled),
+            "total_downtime_hours": round(
+                sum(record.downtime_duration for record, _ in recent_maintenance), 2
+            ),
+            "by_status": maintenance_status_counts,
+            "by_type": maintenance_type_counts,
+            "recent": [
+                {
+                    "facility_id": record.facility_id,
+                    "facility_name": facility_name,
+                    "maintenance_date": record.maintenance_date,
+                    "maintenance_type": record.maintenance_type,
+                    "maintenance_status": record.maintenance_status,
+                    "downtime_duration": record.downtime_duration,
+                    "is_synthetic": record.is_synthetic,
+                }
+                for record, facility_name in recent_maintenance[:10]
+            ],
+        },
+        "verification": {
+            "by_status": {
+                "unverified": verification_counts.get("unverified", 0),
+                "verified": verification_counts.get("verified", 0),
+                "rejected": verification_counts.get("rejected", 0),
+            },
+            "verified_last_30_days": int(verified_last_30),
+            "synthetic_labelled": int(synthetic_count),
+        },
+        "freshness": freshness,
+        "predictions": {
+            "facilities_with_predictions": len(rows),
+            "risk_distribution": [
+                {"label": label, "count": count} for label, count in risk_counts.items()
+            ],
+            "high_or_critical": risk_counts["High"] + risk_counts["Critical"],
+            "stale": int(stale_predictions),
+            "staleness_days": settings.prediction_staleness_days,
+        },
+        "disclaimer": DISCLAIMER,
+    }

@@ -97,6 +97,41 @@ class Settings(BaseSettings):
     facility_image_max_count: int = 8
     orphan_grace_hours: int = 24
 
+    # Notification delivery. In-app notifications always work. Email is only
+    # sent when EMAIL_PROVIDER is configured; otherwise the API reports email as
+    # unavailable instead of pretending a message was delivered.
+    app_public_url: str = "http://localhost:5173"
+    email_provider: str = "none"  # none | smtp
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_from_name: str = "SevaTrack AI"
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+    smtp_timeout_seconds: float = 10.0
+    email_outbox_max_attempts: int = 3
+    email_outbox_batch_size: int = 20
+    email_retry_base_seconds: int = 300
+    notification_rate_limit_per_hour: int = 60
+    notification_category_rate_limit_per_hour: int = 20
+    notification_email_rate_limit_per_hour: int = 10
+
+    @property
+    def smtp_configured(self) -> bool:
+        return (
+            self.email_provider.strip().lower() == "smtp"
+            and bool(self.smtp_host.strip())
+            and bool(self.smtp_from_email.strip())
+        )
+
+    @property
+    def smtp_from_header(self) -> str:
+        name = self.smtp_from_name.strip()
+        address = self.smtp_from_email.strip()
+        return f"{name} <{address}>" if name else address
+
     @property
     def facility_image_dir(self) -> str:
         return str(Path(self.storage_local_dir) / "facilities")

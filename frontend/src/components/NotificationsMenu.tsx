@@ -191,6 +191,13 @@ export function NotificationsMenu() {
               </ul>
             )}
           </div>
+          <Link
+            to="/notifications"
+            onClick={() => setOpen(false)}
+            className="block border-t border-slate-100 px-3 py-2.5 text-center text-xs font-semibold text-brand-700 hover:bg-slate-50"
+          >
+            Open notification center
+          </Link>
         </div>
       ) : null}
     </div>

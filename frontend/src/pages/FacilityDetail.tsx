@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   ArrowUpRight,
   ArrowDownRight,
+  Bell,
+  BellOff,
   Building2,
   CalendarDays,
   Clock,
@@ -18,6 +20,7 @@ import {
 } from "lucide-react";
 import { useFetch } from "@/hooks/useFetch";
 import { getFacility, getFacilityHistory } from "@/services/facilityService";
+import { getFacilityWatch, unwatchFacility, watchFacility } from "@/services/notificationService";
 import {
   getPredictionHistory,
   predictAvailability,
@@ -114,6 +117,11 @@ export function FacilityDetail() {
     reliability: null,
     failure: null,
   });
+  const [watchBusy, setWatchBusy] = useState(false);
+  const [watchError, setWatchError] = useState<string | null>(null);
+  const watch = useFetch(() => getFacilityWatch(id), [id], {
+    enabled: Number.isFinite(id) && Boolean(user),
+  });
 
   if (!Number.isFinite(id)) {
     return (
@@ -166,6 +174,20 @@ export function FacilityDetail() {
 
   const recentOps = history.data?.operational_records.slice(-90) ?? [];
 
+  const toggleWatch = async () => {
+    setWatchBusy(true);
+    setWatchError(null);
+    try {
+      if (watch.data?.watching) await unwatchFacility(id);
+      else await watchFacility(id);
+      watch.refetch();
+    } catch (error) {
+      setWatchError(extractErrorMessage(error));
+    } finally {
+      setWatchBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -175,6 +197,22 @@ export function FacilityDetail() {
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           <ProvenanceBadges origin={facility.data_origin} status={facility.verification_status} />
+          {user ? (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={toggleWatch}
+              disabled={watchBusy || watch.loading}
+              title="Get in-app alerts when this facility's details or verification status change"
+            >
+              {watch.data?.watching ? (
+                <BellOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Bell className="h-4 w-4" aria-hidden="true" />
+              )}
+              {watch.data?.watching ? "Watching" : "Watch for updates"}
+            </button>
+          ) : null}
           {user ? (
             <Link to={`/complaints/new?facility=${facility.id}`} className="btn-secondary">
               <AlertTriangle className="h-4 w-4" aria-hidden="true" />
@@ -186,6 +224,11 @@ export function FacilityDetail() {
               <Wrench className="h-4 w-4" aria-hidden="true" />
               Manage facility
             </Link>
+          ) : null}
+          {watchError ? (
+            <p className="w-full text-right text-xs text-red-600" role="alert">
+              {watchError}
+            </p>
           ) : null}
         </div>
       </div>

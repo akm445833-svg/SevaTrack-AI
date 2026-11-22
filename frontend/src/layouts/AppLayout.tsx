@@ -4,6 +4,7 @@ import {
   Activity,
   BarChart3,
   BadgeCheck,
+  Bell,
   ClipboardList,
   Database,
   LayoutDashboard,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { label: "India Map", to: "/map", icon: Map },
   { label: "AI Analytics", to: "/analytics", icon: BarChart3 },
   { label: "My Reports", to: "/complaints", icon: ClipboardList },
+  { label: "Notifications", to: "/notifications", icon: Bell },
 ];
 
 const ADMIN_ITEMS = [
@@ -50,6 +52,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/map": "India Facility Map",
   "/complaints": "My Reports",
   "/complaints/new": "Report an Issue",
+  "/notifications": "Notification Center",
   "/admin": "Administrator Console",
   "/admin/complaints": "Citizen Complaint Desk",
   "/admin/verify": "Facility Verification Queue",

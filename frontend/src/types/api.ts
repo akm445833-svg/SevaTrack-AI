@@ -771,3 +771,118 @@ export interface NotificationMarkAllResult {
   updated: number;
   unread: number;
 }
+
+export interface NotificationPreference {
+  in_app_enabled: boolean;
+  email_enabled: boolean;
+  muted_categories: string[];
+  categories: string[];
+  email_available: boolean;
+  email_verified: boolean;
+  message: string;
+}
+
+export interface NotificationPreferenceUpdate {
+  in_app_enabled?: boolean;
+  email_enabled?: boolean;
+  muted_categories?: string[];
+}
+
+export interface FacilityWatch {
+  facility_id: number;
+  facility_name: string;
+  facility_type: string;
+  city: string;
+  state: string;
+  verification_status: VerificationStatus;
+  data_origin: DataOrigin;
+  created_at: string;
+}
+
+export interface FacilityWatchResult {
+  facility_id: number;
+  watching: boolean;
+  message: string;
+}
+
+export interface EmailOutboxItem {
+  id: number;
+  recipient_email: string;
+  subject: string;
+  status: string;
+  attempts: number;
+  max_attempts: number;
+  last_error: string | null;
+  next_attempt_at: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export interface EmailOutboxSummary {
+  email: {
+    provider: string;
+    configured: boolean;
+    from_email: string | null;
+    from_name: string | null;
+    delivery: string;
+    message: string;
+  };
+  counts: { pending: number; sent: number; failed: number; total: number };
+  recent: EmailOutboxItem[];
+}
+
+export interface EmailDeliveryResult {
+  configured: boolean;
+  processed: number;
+  sent: number;
+  failed: number;
+  retrying: number;
+  requeued: number;
+  message: string;
+}
+
+export interface OperationsSummary {
+  generated_at: string;
+  pending_complaints: {
+    active: number;
+    unassigned: number;
+    older_than_7_days: number;
+    oldest_created_at: string | null;
+    by_status: Record<string, number>;
+  };
+  maintenance: {
+    last_30_days: number;
+    upcoming_scheduled: number;
+    total_downtime_hours: number;
+    by_status: Record<string, number>;
+    by_type: Record<string, number>;
+    recent: {
+      facility_id: number;
+      facility_name: string;
+      maintenance_date: string;
+      maintenance_type: string;
+      maintenance_status: string;
+      downtime_duration: number;
+      is_synthetic: boolean;
+    }[];
+  };
+  verification: {
+    by_status: { unverified: number; verified: number; rejected: number };
+    verified_last_30_days: number;
+    synthetic_labelled: number;
+  };
+  freshness: {
+    within_7_days: number;
+    within_30_days: number;
+    older_than_30_days: number;
+    never: number;
+  };
+  predictions: {
+    facilities_with_predictions: number;
+    risk_distribution: { label: string; count: number }[];
+    high_or_critical: number;
+    stale: number;
+    staleness_days: number;
+  };
+  disclaimer: string;
+}

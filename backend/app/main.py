@@ -13,6 +13,7 @@ from sqlalchemy import text
 from app.api.routes import (
     admin,
     admin_complaints,
+    admin_notifications,
     admin_users,
     auth,
     complaints,
@@ -125,6 +126,7 @@ app.include_router(dashboard.router, prefix=api_prefix)
 app.include_router(complaints.router, prefix=api_prefix)
 app.include_router(admin.router, prefix=api_prefix)
 app.include_router(admin_complaints.router, prefix=api_prefix)
+app.include_router(admin_notifications.router, prefix=api_prefix)
 app.include_router(admin_users.router, prefix=api_prefix)
 app.include_router(data.router, prefix=api_prefix)
 app.include_router(ml.router, prefix=api_prefix)

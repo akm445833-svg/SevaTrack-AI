@@ -46,6 +46,11 @@ Thumbs.db
 !.vscode/extensions.json
 *.log
 
+# --- Browser E2E artifacts ------------------------------------------------
+frontend/test-results/
+frontend/playwright-report/
+frontend/.playwright/
+
 # --- Deployment / local ----------------------------------------------------
 .render/
 .vercel/

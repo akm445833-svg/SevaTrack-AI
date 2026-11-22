@@ -123,6 +123,8 @@ export function AnalyticsPage() {
         training window, and are not claims of real-world accuracy.
       </InlineNotice>
 
+      <ModelStatusPanel refreshKey={modelRefreshKey} />
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="card-pad">
           <p className="text-sm font-medium text-slate-500">Facilities compared</p>
@@ -251,6 +253,10 @@ export function AnalyticsPage() {
           performance={data.failure_model}
         />
       </div>
+
+      {isAdmin ? (
+        <ModelRegistryPanel onActivated={() => setModelRefreshKey((value) => value + 1)} />
+      ) : null}
 
       <div className="card-pad">
         <div className="flex flex-wrap items-center justify-between gap-2">

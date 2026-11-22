@@ -1,9 +1,12 @@
 import type {
   AuditLogListResponse,
   DataOrigin,
+  EmailDeliveryResult,
+  EmailOutboxSummary,
   FacilityImportPreview,
   FacilityImportResult,
   FacilityListResponse,
+  OperationsSummary,
   User,
   UserListResponse,
   VerificationEvent,
@@ -131,4 +134,33 @@ export async function listAuditLogs(query: AuditLogQuery = {}): Promise<AuditLog
 export async function getAuditActions(): Promise<string[]> {
   const { data } = await api.get<{ actions: string[] }>("/api/v1/admin/audit-logs/meta/actions");
   return data.actions;
+}
+
+export async function getOperationsSummary(): Promise<OperationsSummary> {
+  const { data } = await api.get<OperationsSummary>("/api/v1/admin/operations-summary");
+  return data;
+}
+
+export async function getEmailOutboxStatus(): Promise<EmailOutboxSummary> {
+  const { data } = await api.get<EmailOutboxSummary>("/api/v1/admin/notifications/email/status");
+  return data;
+}
+
+export async function processEmailOutbox(): Promise<EmailDeliveryResult> {
+  const { data } = await api.post<EmailDeliveryResult>(
+    "/api/v1/admin/notifications/email/process",
+  );
+  return data;
+}
+
+export async function retryFailedEmails(
+  ids: number[] = [],
+  process = false,
+): Promise<EmailDeliveryResult> {
+  const { data } = await api.post<EmailDeliveryResult>(
+    "/api/v1/admin/notifications/email/retry",
+    { ids },
+    { params: { process } },
+  );
+  return data;
 }

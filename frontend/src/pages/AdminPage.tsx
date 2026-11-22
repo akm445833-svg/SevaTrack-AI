@@ -10,9 +10,13 @@ import {
   FileWarning,
   Gauge,
   Loader2,
+  Mail,
+  MessageSquare,
   Pencil,
   Plus,
   RefreshCw,
+  RotateCw,
+  Send,
   ShieldCheck,
   Trash2,
   Upload,
@@ -36,6 +40,12 @@ import {
   getRiskList,
   refreshAllPredictions,
 } from "@/services/dashboardService";
+import {
+  getEmailOutboxStatus,
+  getOperationsSummary,
+  processEmailOutbox,
+  retryFailedEmails,
+} from "@/services/adminService";
 import { getDataQuality, getDataStatistics } from "@/services/dataService";
 import { extractErrorMessage } from "@/services/api";
 import type { Facility, FacilityFormValues, RiskItem } from "@/types/api";
@@ -478,6 +488,9 @@ export function AdminPage() {
   const risks = useFetch(() => getRiskList({ limit: 200 }), []);
   const quality = useFetch(() => getDataQuality({ limit: 200 }), []);
   const statistics = useFetch(() => getDataStatistics(), []);
+  const operations = useFetch(() => getOperationsSummary(), []);
+  const emailStatus = useFetch(() => getEmailOutboxStatus(), []);
+  const [emailBusy, setEmailBusy] = useState<"process" | "retry" | null>(null);
 
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 350);
@@ -539,6 +552,7 @@ export function AdminPage() {
       risks.refetch();
       facilities.refetch();
       quality.refetch();
+      operations.refetch();
       if (activeFacilityId !== null) {
         activeDetail.refetch();
         activeHistory.refetch();
@@ -588,8 +602,37 @@ export function AdminPage() {
       facilities.refetch();
       summary.refetch();
       risks.refetch();
+      operations.refetch();
     } catch (error) {
       setBanner({ tone: "warning", text: extractErrorMessage(error) });
+    }
+  };
+
+  const handleProcessEmail = async () => {
+    setEmailBusy("process");
+    setBanner(null);
+    try {
+      const result = await processEmailOutbox();
+      setBanner({ tone: result.configured ? "success" : "warning", text: result.message });
+      emailStatus.refetch();
+    } catch (error) {
+      setBanner({ tone: "warning", text: extractErrorMessage(error) });
+    } finally {
+      setEmailBusy(null);
+    }
+  };
+
+  const handleRetryEmail = async () => {
+    setEmailBusy("retry");
+    setBanner(null);
+    try {
+      const result = await retryFailedEmails([], true);
+      setBanner({ tone: result.configured ? "success" : "warning", text: result.message });
+      emailStatus.refetch();
+    } catch (error) {
+      setBanner({ tone: "warning", text: extractErrorMessage(error) });
+    } finally {
+      setEmailBusy(null);
     }
   };
 
@@ -684,6 +727,92 @@ export function AdminPage() {
             />
           </div>
 
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">Operations overview</h3>
+                <p className="text-xs text-slate-500">
+                  Complaint load, maintenance activity, verification status, data freshness and prediction
+                  staleness.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost px-2 py-1 text-xs"
+                onClick={() => operations.refetch()}
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                Refresh
+              </button>
+            </div>
+            {operations.loading ? (
+              <Spinner label="Loading operations summary…" />
+            ) : operations.error ? (
+              <ErrorState message={operations.error} onRetry={operations.refetch} />
+            ) : operations.data ? (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                  <StatCard
+                    label="Pending complaints"
+                    value={formatNumber(operations.data.pending_complaints.active)}
+                    hint={`${formatNumber(operations.data.pending_complaints.unassigned)} unassigned · ${formatNumber(
+                      operations.data.pending_complaints.older_than_7_days,
+                    )} older than 7 days`}
+                    icon={MessageSquare}
+                    tone="amber"
+                  />
+                  <StatCard
+                    label="Maintenance (30 days)"
+                    value={formatNumber(operations.data.maintenance.last_30_days)}
+                    hint={`${formatNumber(
+                      operations.data.maintenance.upcoming_scheduled,
+                    )} scheduled upcoming · ${formatDecimal(
+                      operations.data.maintenance.total_downtime_hours,
+                    )} downtime hours`}
+                    icon={Wrench}
+                    tone="brand"
+                  />
+                  <StatCard
+                    label="Verified facilities"
+                    value={formatNumber(operations.data.verification.by_status.verified)}
+                    hint={`${formatNumber(
+                      operations.data.verification.by_status.unverified,
+                    )} unverified · ${formatNumber(
+                      operations.data.verification.by_status.rejected,
+                    )} rejected · ${formatNumber(
+                      operations.data.verification.verified_last_30_days,
+                    )} verified in 30 days`}
+                    icon={BadgeCheck}
+                    tone="green"
+                  />
+                  <StatCard
+                    label="Recent data (7 days)"
+                    value={formatNumber(operations.data.freshness.within_7_days)}
+                    hint={`${formatNumber(
+                      operations.data.freshness.older_than_30_days,
+                    )} older than 30 days · ${formatNumber(
+                      operations.data.freshness.never,
+                    )} without records`}
+                    icon={Database}
+                    tone="slate"
+                  />
+                  <StatCard
+                    label="High / critical predictions"
+                    value={formatNumber(operations.data.predictions.high_or_critical)}
+                    hint={`${formatNumber(
+                      operations.data.predictions.stale,
+                    )} stale (older than ${
+                      operations.data.predictions.staleness_days
+                    } days)`}
+                    icon={AlertTriangle}
+                    tone="red"
+                  />
+                </div>
+                <InlineNotice tone="info">{operations.data.disclaimer}</InlineNotice>
+              </>
+            ) : null}
+          </div>
+
           <div className="card overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
               <div>
@@ -713,6 +842,142 @@ export function AdminPage() {
             ) : (
               <RiskTable risks={filteredRisks.slice(0, 50)} />
             )}
+          </div>
+
+          <div className="card overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+              <div>
+                <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+                  <Mail className="h-4 w-4 text-brand-600" aria-hidden="true" />
+                  Email delivery
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Email is queued only when an SMTP provider is configured and the recipient opted in
+                  with a verified address. Failed sends are retried with backoff.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleProcessEmail}
+                  disabled={
+                    emailBusy !== null ||
+                    !emailStatus.data?.email.configured ||
+                    (emailStatus.data?.counts.pending ?? 0) === 0
+                  }
+                >
+                  {emailBusy === "process" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Process queue
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={handleRetryEmail}
+                  disabled={
+                    emailBusy !== null ||
+                    !emailStatus.data?.email.configured ||
+                    (emailStatus.data?.counts.failed ?? 0) === 0
+                  }
+                >
+                  {emailBusy === "retry" ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RotateCw className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Retry failed
+                </button>
+              </div>
+            </div>
+            {emailStatus.loading ? (
+              <Spinner label="Loading email delivery status…" />
+            ) : emailStatus.error ? (
+              <div className="p-5">
+                <ErrorState message={emailStatus.error} onRetry={emailStatus.refetch} />
+              </div>
+            ) : emailStatus.data ? (
+              <div className="space-y-4 px-5 py-4">
+                <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                  <Badge tone={emailStatus.data.email.configured ? "green" : "slate"}>
+                    {emailStatus.data.email.configured ? "Provider configured" : "No provider"}
+                  </Badge>
+                  <span>
+                    Provider: <span className="font-medium text-slate-800">{emailStatus.data.email.provider}</span>
+                  </span>
+                  {emailStatus.data.email.from_email ? (
+                    <span>
+                      From:{" "}
+                      <span className="font-medium text-slate-800">{emailStatus.data.email.from_email}</span>
+                    </span>
+                  ) : null}
+                  <span className="text-xs text-slate-500">{emailStatus.data.email.message}</span>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone="amber">{formatNumber(emailStatus.data.counts.pending)} pending</Badge>
+                  <Badge tone="green">{formatNumber(emailStatus.data.counts.sent)} sent</Badge>
+                  <Badge tone="red">{formatNumber(emailStatus.data.counts.failed)} failed</Badge>
+                  <Badge tone="slate">{formatNumber(emailStatus.data.counts.total)} total</Badge>
+                </div>
+
+                {emailStatus.data.recent.length === 0 ? (
+                  <p className="rounded-xl bg-slate-50 px-3 py-4 text-sm text-slate-500">
+                    No email has been queued yet.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto thin-scrollbar">
+                    <table className="min-w-full divide-y divide-slate-100 text-xs">
+                      <thead>
+                        <tr className="table-head">
+                          <th className="px-3 py-2">Recipient</th>
+                          <th className="px-3 py-2">Subject</th>
+                          <th className="px-3 py-2">Status</th>
+                          <th className="px-3 py-2">Attempts</th>
+                          <th className="px-3 py-2">Last activity</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {emailStatus.data.recent.map((item) => (
+                          <tr key={item.id}>
+                            <td className="px-3 py-2 text-slate-700">{item.recipient_email}</td>
+                            <td className="max-w-[260px] truncate px-3 py-2 text-slate-700">{item.subject}</td>
+                            <td className="px-3 py-2">
+                              <Badge
+                                tone={
+                                  item.status === "sent"
+                                    ? "green"
+                                    : item.status === "failed"
+                                      ? "red"
+                                      : "amber"
+                                }
+                              >
+                                {item.status}
+                              </Badge>
+                            </td>
+                            <td className="px-3 py-2 text-slate-600">
+                              {item.attempts} / {item.max_attempts}
+                            </td>
+                            <td className="px-3 py-2 text-slate-500">
+                              {item.last_error ? (
+                                <span className="text-red-600">{item.last_error}</span>
+                              ) : item.sent_at ? (
+                                formatDateTime(item.sent_at)
+                              ) : (
+                                formatDateTime(item.created_at)
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       ) : null}

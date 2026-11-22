@@ -411,7 +411,12 @@ def test_environment_validation_only_warns_in_development():
     report = validate_environment(development)
     assert report.ok
     assert report.warnings
-    assert all("development default" in warning or "ADMIN_PASSWORD" in warning for warning in report.warnings)
+    assert all(
+        "development default" in warning
+        or "ADMIN_PASSWORD" in warning
+        or "Email notifications are disabled" in warning
+        for warning in report.warnings
+    )
 
 
 def test_admin_endpoints_validate_payloads(client, seeded, admin_headers):

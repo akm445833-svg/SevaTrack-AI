@@ -338,3 +338,49 @@ CREATE INDEX IF NOT EXISTS ix_notifications_user_id ON notifications (user_id);
 CREATE INDEX IF NOT EXISTS ix_notifications_is_read ON notifications (is_read);
 CREATE INDEX IF NOT EXISTS ix_notifications_user_read_created
     ON notifications (user_id, is_read, created_at);
+
+-- Per-user delivery preferences. Muted categories are skipped entirely; email
+-- is only queued when a provider is configured and the address is verified.
+CREATE TABLE IF NOT EXISTS notification_preferences (
+    user_id         INTEGER PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+    in_app_enabled  BOOLEAN NOT NULL DEFAULT TRUE,
+    email_enabled   BOOLEAN NOT NULL DEFAULT FALSE,
+    muted_categories JSON NOT NULL,
+    created_at      TIMESTAMP NOT NULL,
+    updated_at      TIMESTAMP NOT NULL
+);
+
+-- Durable email outbox with exponential backoff retry. No rows are created
+-- when EMAIL_PROVIDER=none, so the application never claims unconfigured
+-- delivery.
+CREATE TABLE IF NOT EXISTS email_outbox (
+    id               INTEGER PRIMARY KEY,
+    notification_id  INTEGER NULL REFERENCES notifications (id) ON DELETE SET NULL,
+    user_id          INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    recipient_email  VARCHAR(255) NOT NULL,
+    subject          VARCHAR(255) NOT NULL,
+    body             TEXT NOT NULL,
+    status           VARCHAR(20) NOT NULL,
+    attempts         INTEGER NOT NULL DEFAULT 0,
+    max_attempts     INTEGER NOT NULL DEFAULT 3,
+    last_error       VARCHAR(500) NULL,
+    next_attempt_at  TIMESTAMP NULL,
+    sent_at          TIMESTAMP NULL,
+    created_at       TIMESTAMP NOT NULL,
+    updated_at       TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_email_outbox_status_next ON email_outbox (status, next_attempt_at);
+CREATE INDEX IF NOT EXISTS ix_email_outbox_user_created ON email_outbox (user_id, created_at);
+
+-- Facility subscriptions for update and verification-change alerts.
+CREATE TABLE IF NOT EXISTS facility_watches (
+    id          INTEGER PRIMARY KEY,
+    user_id     INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    facility_id INTEGER NOT NULL REFERENCES facilities (id) ON DELETE CASCADE,
+    created_at  TIMESTAMP NOT NULL,
+    CONSTRAINT uq_facility_watch_user_facility UNIQUE (user_id, facility_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_facility_watches_user_id ON facility_watches (user_id);
+CREATE INDEX IF NOT EXISTS ix_facility_watches_facility_id ON facility_watches (facility_id);

@@ -7,7 +7,7 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    startCommand: python -m alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: true
     envVars:
@@ -31,3 +31,24 @@ services:
         value: "true"
       - key: RELIABILITY_WEIGHTS
         value: "0.40,0.25,0.20,0.15"
+      # Render terminates TLS and forwards X-Forwarded-For; only enable behind
+      # a proxy you control.
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      # Do not publish interactive API docs on the public service.
+      - key: ENABLE_API_DOCS
+        value: "false"
+      # Public frontend origin used in notification email links.
+      - key: APP_PUBLIC_URL
+        sync: false
+      # Email stays disabled unless a real SMTP provider is configured.
+      - key: EMAIL_PROVIDER
+        value: none
+      # Identify this deployment to the public Nominatim service; replace the
+      # default in the dashboard with a contactable project URL or address.
+      - key: GEOCODING_USER_AGENT
+        value: "SevaTrackAI/1.0 (academic demonstration project)"
+      # Render's disk is ephemeral. Attachments survive only until redeploy;
+      # set STORAGE_BACKEND=s3 and the STORAGE_S3_* variables for durable storage.
+      - key: STORAGE_BACKEND
+        value: local

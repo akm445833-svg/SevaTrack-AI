@@ -17,7 +17,13 @@ from app.schemas.verification import (
     VerificationRequest,
     VerificationResult,
 )
-from app.services import dashboard_service, facility_image_service, facility_service, import_service
+from app.services import (
+    dashboard_service,
+    facility_image_service,
+    facility_service,
+    import_service,
+    notification_service,
+)
 from app.services.prediction_service import refresh_predictions
 from app.services.storage import StorageError, get_storage
 from app.utils.dates import utcnow
@@ -25,6 +31,11 @@ from app.utils.dates import utcnow
 router = APIRouter(
     prefix="/admin", tags=["Administrator"], dependencies=[Depends(require_admin)]
 )
+
+
+@router.get("/operations-summary")
+def operations_summary(db: Session = Depends(get_db)) -> dict:
+    return dashboard_service.build_operations_summary(db)
 
 
 @router.get("/risks", response_model=list[RiskItem])
@@ -192,6 +203,28 @@ def decide_facility_verification(
     db.commit()
     db.refresh(facility)
     db.refresh(event)
+
+    if previous_status != facility.verification_status:
+        notification_service.notify_facility_watchers(
+            db,
+            facility.id,
+            category="facility",
+            event="facility_verification_changed",
+            title=f"Verification updated: {facility.facility_name}",
+            message=(
+                f"{admin.name} changed the verification status of "
+                f"{facility.facility_name} from '{previous_status}' to "
+                f"'{facility.verification_status}'."
+                + (f" Note: {payload.note}" if payload.note else "")
+            ),
+            link=f"/facilities/{facility.id}",
+            payload={
+                "facility_id": facility.id,
+                "previous_status": previous_status,
+                "verification_status": facility.verification_status,
+            },
+            exclude_user_id=admin.id,
+        )
 
     return VerificationResult(
         facility_id=facility.id,

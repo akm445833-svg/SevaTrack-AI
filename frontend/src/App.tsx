@@ -25,6 +25,7 @@ import { AdminUsersPage } from "@/pages/AdminUsersPage";
 import { CitizenComplaintsPage } from "@/pages/CitizenComplaintsPage";
 import { CitizenComplaintDetailPage } from "@/pages/CitizenComplaintDetailPage";
 import { ComplaintSubmitPage } from "@/pages/ComplaintSubmitPage";
+import { NotificationsPage } from "@/pages/NotificationsPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 function ScrollToTop() {
@@ -108,6 +109,7 @@ export default function App() {
                 <Route path="complaints" element={<CitizenComplaintsPage />} />
                 <Route path="complaints/new" element={<ComplaintSubmitPage />} />
                 <Route path="complaints/:complaintId" element={<CitizenComplaintDetailPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
               </Route>
             </Route>
 

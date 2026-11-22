@@ -17,7 +17,7 @@ from fastapi import (
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
+from app.api.deps import get_current_user, require_admin
 from app.api.file_responses import inline_file_response
 from app.database.session import get_db
 from app.models import Facility, OperationalRecord, User
@@ -32,12 +32,13 @@ from app.schemas.facility import (
     NearbyFacility,
 )
 from app.schemas.facility_image import FacilityImageRead
+from app.schemas.notification import FacilityWatchResult
 from app.schemas.records import (
     OperationalRecordCreate,
     OperationalRecordCreateResponse,
     OperationalRecordRead,
 )
-from app.services import facility_image_service, facility_service
+from app.services import facility_image_service, facility_service, notification_service
 from app.services.prediction_service import PredictionError, build_snapshot
 
 router = APIRouter(prefix="/facilities", tags=["Facilities"])
@@ -110,6 +111,48 @@ def nearby_facilities(
         search=search,
     )
     return [NearbyFacility(**item) for item in items]
+
+
+@router.get("/{facility_id}/watch", response_model=FacilityWatchResult)
+def get_facility_watch(
+    facility_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FacilityWatchResult:
+    if db.get(Facility, facility_id) is None:
+        raise HTTPException(status_code=404, detail=f"Facility {facility_id} was not found")
+    watching = notification_service.is_watching(db, user.id, facility_id)
+    return FacilityWatchResult(
+        facility_id=facility_id,
+        watching=watching,
+        message=(
+            "You receive updates about this facility"
+            if watching
+            else "This facility is not being watched"
+        ),
+    )
+
+
+@router.post("/{facility_id}/watch", response_model=FacilityWatchResult)
+def watch_facility(
+    facility_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FacilityWatchResult:
+    return FacilityWatchResult(
+        **notification_service.watch_facility(db, user.id, facility_id)
+    )
+
+
+@router.delete("/{facility_id}/watch", response_model=FacilityWatchResult)
+def unwatch_facility(
+    facility_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FacilityWatchResult:
+    return FacilityWatchResult(
+        **notification_service.unwatch_facility(db, user.id, facility_id)
+    )
 
 
 @router.get("/{facility_id}", response_model=FacilityDetail)
@@ -212,19 +255,56 @@ def create_facility(
     return FacilityRead.model_validate(facility)
 
 
+UPDATE_NOTIFY_LABELS = {
+    "facility_name": "facility name",
+    "facility_type": "category",
+    "state": "state",
+    "district": "district",
+    "city": "city",
+    "address": "address",
+    "latitude": "map location",
+    "longitude": "map location",
+    "operating_hours": "operating hours",
+    "total_capacity": "total capacity",
+}
+
+
 @router.put("/{facility_id}", response_model=FacilityDetail)
 def update_facility(
     facility_id: int,
     payload: FacilityUpdate,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ) -> FacilityDetail:
     facility = db.get(Facility, facility_id)
     if facility is None:
         raise HTTPException(status_code=404, detail=f"Facility {facility_id} was not found")
+    changed: list[str] = []
     for field, value in payload.model_dump(exclude_unset=True, exclude_none=True).items():
+        if getattr(facility, field) != value:
+            changed.append(field)
         setattr(facility, field, value)
     db.commit()
+
+    if changed:
+        labels = sorted(
+            {UPDATE_NOTIFY_LABELS.get(field, field.replace("_", " ")) for field in changed}
+        )
+        notification_service.notify_facility_watchers(
+            db,
+            facility_id,
+            category="facility",
+            event="facility_updated",
+            title=f"Facility updated: {facility.facility_name}",
+            message=(
+                f"An administrator updated the {', '.join(labels)} for "
+                f"{facility.facility_name}. Review the current details in the app."
+            ),
+            link=f"/facilities/{facility_id}",
+            payload={"facility_id": facility_id, "changed_fields": changed},
+            exclude_user_id=admin.id,
+        )
+
     detail = facility_service.get_facility_detail(db, facility_id)
     return FacilityDetail(**detail)
 
@@ -255,7 +335,7 @@ def add_operational_record(
     facility_id: int,
     payload: OperationalRecordCreate,
     db: Session = Depends(get_db),
-    _: User = Depends(require_admin),
+    admin: User = Depends(require_admin),
 ) -> OperationalRecordCreateResponse:
     facility = db.get(Facility, facility_id)
     if facility is None:
@@ -303,6 +383,30 @@ def add_operational_record(
         refreshed = True
     except PredictionError:
         refreshed = False
+
+    if payload.operational_status in {"partial", "down"} or payload.downtime_hours >= 4:
+        notification_service.notify_facility_watchers(
+            db,
+            facility_id,
+            category="service",
+            event="service_disruption",
+            title=f"Service disruption reported: {facility.facility_name}",
+            message=(
+                f"A stored operational report for {facility.facility_name} on "
+                f"{payload.recorded_at.isoformat()} recorded status "
+                f"'{payload.operational_status}' with {payload.downtime_hours:g} "
+                "downtime hours. This alert reflects recorded facility data, not a "
+                "live status check."
+            ),
+            link=f"/facilities/{facility_id}",
+            payload={
+                "facility_id": facility_id,
+                "recorded_at": payload.recorded_at.isoformat(),
+                "operational_status": payload.operational_status,
+                "downtime_hours": payload.downtime_hours,
+            },
+            exclude_user_id=admin.id,
+        )
 
     return OperationalRecordCreateResponse(
         record=OperationalRecordRead.model_validate(record),

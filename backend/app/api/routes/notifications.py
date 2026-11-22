@@ -1,4 +1,4 @@
-"""Personal in-app notification feed."""
+"""Personal in-app notification feed, preferences and facility watches."""
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
@@ -8,14 +8,29 @@ from app.api.deps import get_current_user
 from app.database.session import get_db
 from app.models import User
 from app.schemas.notification import (
+    FacilityWatchRead,
     NotificationListResponse,
     NotificationMarkAllResult,
+    NotificationPreferenceRead,
+    NotificationPreferenceUpdate,
     NotificationRead,
     NotificationUnreadCount,
 )
-from app.services import notification_service
+from app.services import email_service, notification_service
 
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
+
+
+def _preference_payload(db: Session, user: User) -> NotificationPreferenceRead:
+    prefs = notification_service.get_preferences(db, user.id)
+    status = email_service.provider_status()
+    return NotificationPreferenceRead(
+        **prefs,
+        categories=notification_service.NOTIFICATION_CATEGORIES,
+        email_available=status["configured"],
+        email_verified=user.email_verified_at is not None,
+        message=status["message"],
+    )
 
 
 @router.get("", response_model=NotificationListResponse)
@@ -44,6 +59,39 @@ def notification_unread_count(
     user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> NotificationUnreadCount:
     return NotificationUnreadCount(unread=notification_service.unread_count(db, user.id))
+
+
+@router.get("/preferences", response_model=NotificationPreferenceRead)
+def get_notification_preferences(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> NotificationPreferenceRead:
+    return _preference_payload(db, user)
+
+
+@router.patch("/preferences", response_model=NotificationPreferenceRead)
+def update_notification_preferences(
+    payload: NotificationPreferenceUpdate,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> NotificationPreferenceRead:
+    notification_service.update_preferences(
+        db,
+        user.id,
+        in_app_enabled=payload.in_app_enabled,
+        email_enabled=payload.email_enabled,
+        muted_categories=payload.muted_categories,
+    )
+    return _preference_payload(db, user)
+
+
+@router.get("/watches", response_model=list[FacilityWatchRead])
+def list_facility_watches(
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
+) -> list[FacilityWatchRead]:
+    return [
+        FacilityWatchRead(**item)
+        for item in notification_service.list_watches(db, user.id)
+    ]
 
 
 @router.post("/{notification_id}/read", response_model=NotificationRead)

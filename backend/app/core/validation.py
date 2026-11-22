@@ -19,6 +19,7 @@ _WEAK_ADMIN_PASSWORDS = {
     "admin",
 }
 SUPPORTED_STORAGE_BACKENDS = {"local", "s3"}
+SUPPORTED_EMAIL_PROVIDERS = {"none", "smtp"}
 
 
 @dataclass
@@ -69,6 +70,42 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
     elif settings.storage_backend == "s3" and not settings.storage_s3_bucket:
         report.errors.append("STORAGE_S3_BUCKET is required when STORAGE_BACKEND=s3")
 
+    provider = settings.email_provider.strip().lower()
+    if provider not in SUPPORTED_EMAIL_PROVIDERS:
+        report.errors.append(
+            f"EMAIL_PROVIDER must be one of {sorted(SUPPORTED_EMAIL_PROVIDERS)}"
+        )
+    elif provider == "smtp":
+        missing = [
+            name
+            for name, value in (
+                ("SMTP_HOST", settings.smtp_host),
+                ("SMTP_FROM_EMAIL", settings.smtp_from_email),
+            )
+            if not value.strip()
+        ]
+        if missing:
+            problem(
+                "EMAIL_PROVIDER=smtp requires " + ", ".join(missing)
+            )
+        if not 0 < settings.smtp_port <= 65535:
+            problem("SMTP_PORT must be between 1 and 65535")
+        if settings.smtp_use_tls and settings.smtp_use_ssl:
+            problem("SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled")
+    else:
+        report.warnings.append(
+            "Email notifications are disabled (EMAIL_PROVIDER=none); email is "
+            "reported as unavailable and no delivery is attempted"
+        )
+    if settings.notification_rate_limit_per_hour <= 0:
+        report.errors.append("NOTIFICATION_RATE_LIMIT_PER_HOUR must be positive")
+    if settings.notification_category_rate_limit_per_hour <= 0:
+        report.errors.append("NOTIFICATION_CATEGORY_RATE_LIMIT_PER_HOUR must be positive")
+    if settings.notification_email_rate_limit_per_hour <= 0:
+        report.errors.append("NOTIFICATION_EMAIL_RATE_LIMIT_PER_HOUR must be positive")
+    if settings.email_outbox_max_attempts <= 0:
+        report.errors.append("EMAIL_OUTBOX_MAX_ATTEMPTS must be positive")
+
     if production and not settings.rate_limit_enabled:
         report.errors.append("RATE_LIMIT_ENABLED must remain on in production")
     if settings.api_rate_limit_per_minute <= 0 or settings.auth_rate_limit_per_minute <= 0:
@@ -82,10 +119,10 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
             "EXPOSE_AUTH_TOKENS is ignored outside development; configure an email "
             "provider before relying on verification or reset links"
         )
-    if settings.require_email_verification and production:
+    if settings.require_email_verification and production and not settings.smtp_configured:
         report.warnings.append(
-            "REQUIRE_EMAIL_VERIFICATION is on but no email delivery provider is "
-            "configured; verification tokens cannot be delivered"
+            "REQUIRE_EMAIL_VERIFICATION is on but no SMTP provider is configured; "
+            "verification tokens cannot be delivered"
         )
     if settings.access_token_expire_minutes > 1440:
         report.warnings.append("ACCESS_TOKEN_EXPIRE_MINUTES is longer than 24 hours")
