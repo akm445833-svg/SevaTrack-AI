@@ -15,6 +15,14 @@ const meta: FacilityFiltersMeta = {
     { facility_type: "Government Hospital", count: 52 },
     { facility_type: "Bus Station", count: 52 },
   ],
+  verification_statuses: [
+    { status: "verified", count: 1 },
+    { status: "unverified", count: 1 },
+  ],
+  data_origins: [
+    { origin: "official", count: 1 },
+    { origin: "synthetic_demo", count: 1 },
+  ],
   total: 2,
 };
 
@@ -41,5 +49,23 @@ describe("FacilityFilters", () => {
 
     rerender(<FacilityFilters value={{ ...DEFAULT_FILTERS, state: "Punjab" }} meta={meta} onChange={() => {}} />);
     expect(screen.getByRole("option", { name: "Ludhiana" })).toBeInTheDocument();
+  });
+
+  it("surfaces provenance filters with counts and reports changes", async () => {
+    const user = userEvent.setup();
+    const changes: unknown[] = [];
+    render(
+      <FacilityFilters value={DEFAULT_FILTERS} meta={meta} onChange={(next) => changes.push(next)} />,
+    );
+
+    expect(screen.getByRole("option", { name: "Verified (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Unverified (1)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Synthetic demo (1)" })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText(/^verification$/i), "unverified");
+    expect(changes[changes.length - 1]).toMatchObject({ verificationStatus: "unverified" });
+
+    await user.selectOptions(screen.getByLabelText(/^data origin$/i), "synthetic_demo");
+    expect(changes[changes.length - 1]).toMatchObject({ dataOrigin: "synthetic_demo" });
   });
 });

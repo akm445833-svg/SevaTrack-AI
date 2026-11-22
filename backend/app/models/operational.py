@@ -15,7 +15,15 @@ if TYPE_CHECKING:
 
 class OperationalRecord(Base):
     __tablename__ = "operational_records"
-    __table_args__ = (Index("ix_operational_facility_recorded", "facility_id", "recorded_at"),)
+    __table_args__ = (
+        Index("ix_operational_facility_recorded", "facility_id", "recorded_at"),
+        Index(
+            "uq_operational_records_facility_recorded_at",
+            "facility_id",
+            "recorded_at",
+            unique=True,
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     facility_id: Mapped[int] = mapped_column(

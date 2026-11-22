@@ -2,10 +2,46 @@
 from __future__ import annotations
 
 from datetime import datetime
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.core.constants import FACILITY_TYPES
+from app.schemas.verification import VerificationEventRead
+
+
+def _clean_source_name(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _clean_source_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("source_url must be a valid http(s) URL")
+    return cleaned
+
+
+class SourceFields(BaseModel):
+    source_name: str | None = Field(default=None, max_length=200)
+    source_url: str | None = Field(default=None, max_length=500)
+
+    @field_validator("source_name")
+    @classmethod
+    def _strip_source_name(cls, value: str | None) -> str | None:
+        return _clean_source_name(value)
+
+    @field_validator("source_url")
+    @classmethod
+    def _validate_source_url(cls, value: str | None) -> str | None:
+        return _clean_source_url(value)
 
 
 class PredictionSummary(BaseModel):
@@ -20,7 +56,7 @@ class PredictionSummary(BaseModel):
     model_version: str | None = None
 
 
-class FacilityBase(BaseModel):
+class FacilityBase(SourceFields):
     facility_name: str = Field(min_length=2, max_length=200)
     facility_type: str
     state: str = Field(min_length=2, max_length=80)
@@ -52,7 +88,7 @@ class FacilityCreate(FacilityBase):
     pass
 
 
-class FacilityUpdate(BaseModel):
+class FacilityUpdate(SourceFields):
     facility_name: str | None = Field(default=None, min_length=2, max_length=200)
     facility_type: str | None = None
     state: str | None = Field(default=None, min_length=2, max_length=80)
@@ -76,6 +112,12 @@ class FacilityRead(FacilityBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    verification_status: str = "unverified"
+    data_origin: str = "other"
+    verified_by: int | None = None
+    verifier_name: str | None = None
+    verified_at: datetime | None = None
+    last_verified_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -90,6 +132,7 @@ class FacilityDetail(FacilityListItem):
     complaints: int = 0
     predictions: int = 0
     last_recorded_at: datetime | None = None
+    verification_history: list[VerificationEventRead] = Field(default_factory=list)
 
 
 class FacilityListResponse(BaseModel):

@@ -9,6 +9,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.constants import SYNTHETIC_SOURCE_NAME
 from app.core.security import create_access_token, hash_password
 from app.database.session import get_db
 from app.main import app
@@ -33,7 +34,14 @@ def build_session_factory():
     return sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False)
 
 
-def _seed_facility(db, name: str, with_records: bool = True) -> Facility:
+def _seed_facility(
+    db,
+    name: str,
+    with_records: bool = True,
+    data_origin: str = "synthetic_demo",
+    source_name: str | None = SYNTHETIC_SOURCE_NAME,
+    source_url: str | None = None,
+) -> Facility:
     facility = Facility(
         facility_name=name,
         facility_type="Government Hospital",
@@ -45,6 +53,10 @@ def _seed_facility(db, name: str, with_records: bool = True) -> Facility:
         longitude=73.8567,
         operating_hours="24x7",
         total_capacity=200,
+        source_name=source_name,
+        source_url=source_url,
+        data_origin=data_origin,
+        verification_status="unverified",
     )
     db.add(facility)
     db.flush()
@@ -130,7 +142,14 @@ def seeded(db):
     db.refresh(citizen)
 
     facility = _seed_facility(db, "Pune Test General Hospital", with_records=True)
-    empty_facility = _seed_facility(db, "Pune Empty Facility", with_records=False)
+    empty_facility = _seed_facility(
+        db,
+        "Pune Empty Facility",
+        with_records=False,
+        data_origin="official",
+        source_name="Test Official Registry",
+        source_url="https://registry.example.gov.in/facilities",
+    )
     build_snapshot(db, facility, persist=True)
 
     return {

@@ -3,7 +3,7 @@ import { normalizeRisk, RISK_TONES, QUALITY_TONES } from "@/utils/format";
 
 interface BadgeProps {
   children: ReactNode;
-  tone?: "brand" | "green" | "amber" | "red" | "slate" | "sky";
+  tone?: "brand" | "green" | "amber" | "red" | "slate" | "sky" | "violet";
   className?: string;
 }
 
@@ -14,6 +14,7 @@ const BADGE_TONES: Record<NonNullable<BadgeProps["tone"]>, string> = {
   red: "bg-red-50 text-red-700 ring-red-200",
   slate: "bg-slate-100 text-slate-600 ring-slate-200",
   sky: "bg-sky-50 text-sky-700 ring-sky-200",
+  violet: "bg-violet-50 text-violet-700 ring-violet-200",
 };
 
 export function Badge({ children, tone = "slate", className = "" }: BadgeProps) {

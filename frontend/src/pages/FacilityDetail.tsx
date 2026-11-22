@@ -31,7 +31,8 @@ import type {
   ReliabilityResponse,
 } from "@/types/api";
 import { extractErrorMessage } from "@/services/api";
-import { Badge, RiskBadge, SyntheticBadge, QualityBadge } from "@/components/Badge";
+import { Badge, RiskBadge, QualityBadge } from "@/components/Badge";
+import { ORIGIN_LABELS, ProvenanceBadges, VERIFICATION_LABELS } from "@/components/Provenance";
 import { ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
 import { ProgressBar } from "@/components/ProgressBar";
 import { ScoreGauge } from "@/charts/ScoreGauge";
@@ -172,7 +173,7 @@ export function FacilityDetail() {
           Back to explorer
         </Link>
         <div className="flex items-center gap-2">
-          <SyntheticBadge />
+          <ProvenanceBadges origin={facility.data_origin} status={facility.verification_status} />
           {isAdmin ? (
             <Link to={`/admin?facility=${facility.id}`} className="btn-secondary">
               <Wrench className="h-4 w-4" aria-hidden="true" />
@@ -300,6 +301,120 @@ export function FacilityDetail() {
               </p>
             ) : null}
           </div>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="card-pad lg:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+                <ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden="true" />
+                Data provenance
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Where this record came from and whether an administrator has reviewed it.
+              </p>
+            </div>
+            <ProvenanceBadges origin={facility.data_origin} status={facility.verification_status} />
+          </div>
+
+          <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Source</dt>
+              <dd className="mt-1 text-sm text-slate-800">
+                {facility.source_name ?? "Not recorded"}
+                {facility.source_url ? (
+                  <a
+                    href={facility.source_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+                  >
+                    Source link
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                ) : null}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Data origin</dt>
+              <dd className="mt-1 text-sm text-slate-800">{ORIGIN_LABELS[facility.data_origin]}</dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Verification</dt>
+              <dd className="mt-1 text-sm text-slate-800">
+                {VERIFICATION_LABELS[facility.verification_status]}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Verified by</dt>
+              <dd className="mt-1 text-sm text-slate-800">
+                {facility.verifier_name ??
+                  (facility.verified_by !== null ? `Administrator #${facility.verified_by}` : "—")}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Verified at</dt>
+              <dd className="mt-1 text-sm text-slate-800">{formatDateTime(facility.verified_at)}</dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                Last review action
+              </dt>
+              <dd className="mt-1 text-sm text-slate-800">{formatDateTime(facility.last_verified_at)}</dd>
+            </div>
+          </dl>
+
+          <div className="mt-4">
+            {facility.data_origin === "synthetic_demo" ? (
+              <InlineNotice tone="warning">
+                Synthetic demonstration record generated for this project. It is not real government
+                information and cannot be marked as verified.
+              </InlineNotice>
+            ) : facility.verification_status === "verified" ? (
+              <InlineNotice tone="success">
+                Reviewed and verified by an administrator. Verification confirms the record's provenance,
+                not live facility availability.
+              </InlineNotice>
+            ) : facility.verification_status === "rejected" ? (
+              <InlineNotice tone="warning">
+                An administrator rejected this facility during review. See the review history for the
+                recorded reason.
+              </InlineNotice>
+            ) : (
+              <InlineNotice tone="warning">
+                This facility has not been verified by an administrator. Treat its source and details as
+                unconfirmed.
+              </InlineNotice>
+            )}
+          </div>
+        </div>
+
+        <div className="card-pad">
+          <h2 className="text-base font-semibold text-slate-900">Review history</h2>
+          <p className="mt-1 text-xs text-slate-500">Most recent administrator decisions first.</p>
+          {facility.verification_history.length === 0 ? (
+            <p className="mt-4 rounded-xl bg-slate-50 px-3 py-4 text-sm text-slate-500">
+              No verification decisions recorded yet.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-2.5">
+              {facility.verification_history.map((event) => (
+                <li key={event.id} className="rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone={event.action === "verified" ? "green" : "red"}>{event.action}</Badge>
+                    <span className="text-[11px] text-slate-500">{formatDateTime(event.created_at)}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-slate-600">
+                    {event.admin_name ?? `Administrator #${event.admin_id}`} · previous status{" "}
+                    {event.previous_status}
+                  </p>
+                  {event.note ? <p className="mt-1 text-xs text-slate-700">“{event.note}”</p> : null}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
 

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import {
   Activity,
   BarChart3,
+  BadgeCheck,
   Database,
   LayoutDashboard,
   LogOut,
@@ -10,10 +11,11 @@ import {
   Menu,
   Search,
   ShieldCheck,
+  Upload,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { SyntheticBadge } from "@/components/Badge";
+import { ProvenanceBadge } from "@/components/Provenance";
 
 const NAV_ITEMS = [
   { label: "Citizen Dashboard", to: "/dashboard", icon: LayoutDashboard },
@@ -22,7 +24,11 @@ const NAV_ITEMS = [
   { label: "AI Analytics", to: "/analytics", icon: BarChart3 },
 ];
 
-const ADMIN_ITEMS = [{ label: "Admin Console", to: "/admin", icon: ShieldCheck }];
+const ADMIN_ITEMS = [
+  { label: "Admin Console", to: "/admin", icon: ShieldCheck },
+  { label: "Verification Queue", to: "/admin/verify", icon: BadgeCheck },
+  { label: "Bulk Import", to: "/admin/import", icon: Upload },
+];
 
 function sideClass({ isActive }: { isActive: boolean }) {
   return `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
@@ -36,6 +42,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/analytics": "AI Analytics",
   "/map": "India Facility Map",
   "/admin": "Administrator Console",
+  "/admin/verify": "Facility Verification Queue",
+  "/admin/import": "Bulk Data Import",
 };
 
 export function AppLayout() {
@@ -85,7 +93,7 @@ export function AppLayout() {
               Administration
             </p>
             {ADMIN_ITEMS.map((item) => (
-              <NavLink key={item.to} to={item.to} className={sideClass}>
+              <NavLink key={item.to} to={item.to} className={sideClass} end={item.to === "/admin"}>
                 <item.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {item.label}
               </NavLink>
@@ -95,7 +103,7 @@ export function AppLayout() {
       </nav>
 
       <div className="space-y-3 border-t border-slate-200 pt-4">
-        <SyntheticBadge />
+        <ProvenanceBadge />
         <div className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-2.5">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-100 text-sm font-bold text-brand-800">
             {user?.name?.slice(0, 1).toUpperCase() ?? "U"}
@@ -186,8 +194,8 @@ export function AppLayout() {
         </main>
 
         <footer className="border-t border-slate-200 px-4 py-4 text-center text-xs text-slate-400 sm:px-6">
-          SevaTrack AI · Predictions are model estimates based on synthetic demonstration data — not verified
-          live facility status.
+          SevaTrack AI · Facility records are labelled by data origin and verification status. Predictions
+          are model estimates, not verified live facility status.
         </footer>
       </div>
     </div>

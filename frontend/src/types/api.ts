@@ -24,6 +24,20 @@ export interface PredictionSummary {
   model_version: string | null;
 }
 
+export type DataOrigin = "official" | "admin" | "citizen_report" | "synthetic_demo" | "other";
+export type VerificationStatus = "unverified" | "verified" | "rejected";
+
+export interface VerificationEvent {
+  id: number;
+  facility_id: number;
+  admin_id: number;
+  admin_name: string | null;
+  action: "verified" | "rejected";
+  previous_status: VerificationStatus;
+  note: string | null;
+  created_at: string;
+}
+
 export interface Facility {
   id: number;
   facility_name: string;
@@ -36,6 +50,14 @@ export interface Facility {
   longitude: number;
   operating_hours: string;
   total_capacity: number;
+  source_name: string | null;
+  source_url: string | null;
+  verification_status: VerificationStatus;
+  data_origin: DataOrigin;
+  verified_by: number | null;
+  verifier_name?: string | null;
+  verified_at: string | null;
+  last_verified_at: string | null;
   created_at: string;
   updated_at: string;
   latest_prediction: PredictionSummary | null;
@@ -47,6 +69,7 @@ export interface FacilityDetail extends Facility {
   complaints: number;
   predictions: number;
   last_recorded_at: string | null;
+  verification_history: VerificationEvent[];
 }
 
 export interface FacilityListResponse {
@@ -61,6 +84,8 @@ export interface FacilityFiltersMeta {
   states: string[];
   districts: { state: string; district: string }[];
   facility_types: { facility_type: string; count: number }[];
+  verification_statuses: { status: VerificationStatus; count: number }[];
+  data_origins: { origin: DataOrigin; count: number }[];
   total: number;
 }
 
@@ -301,6 +326,8 @@ export interface FacilityQuality {
   facility_name: string;
   facility_type: string;
   state: string;
+  data_origin: DataOrigin;
+  verification_status: VerificationStatus;
   completeness: number;
   freshness: number;
   volume: number;
@@ -330,11 +357,90 @@ export interface DataStatistics {
   synthetic_records: number;
   total_records: number;
   synthetic_ratio: number;
+  synthetic_facilities: number;
+  verified_facilities: number;
+  verification_counts: Record<VerificationStatus, number>;
+  data_origin_counts: Record<DataOrigin, number>;
   coverage_start: string | null;
   coverage_end: string | null;
   facilities_by_state: { state: string; facilities: number }[];
   records_by_type: { facility_type: string; records: number }[];
   disclaimer: string;
+}
+
+export interface FacilityImportValues {
+  facility_name: string;
+  facility_type: string;
+  state: string;
+  district: string;
+  city: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  operating_hours: string;
+  total_capacity: number;
+  source_name: string;
+  source_url: string | null;
+}
+
+export interface FacilityImportRow {
+  row_number: number;
+  status: "valid" | "duplicate" | "error";
+  errors: string[];
+  duplicate_of: number | null;
+  duplicate_of_name: string | null;
+  duplicate_reason: string | null;
+  values: FacilityImportValues | null;
+}
+
+export interface ImportSummary {
+  total: number;
+  accepted: number;
+  rejected: number;
+  duplicates: number;
+}
+
+export interface FacilityImportPreview {
+  filename: string;
+  format: "csv" | "json";
+  source_name: string | null;
+  source_url: string | null;
+  data_origin: DataOrigin;
+  summary: ImportSummary;
+  rows: FacilityImportRow[];
+}
+
+export interface FacilityImportIssue {
+  row_number: number;
+  status: "duplicate" | "rejected";
+  errors: string[];
+  duplicate_of: number | null;
+  duplicate_of_name: string | null;
+  duplicate_reason: string | null;
+  facility_name: string | null;
+}
+
+export interface FacilityImportResult {
+  filename: string;
+  format: "csv" | "json";
+  source_name: string | null;
+  source_url: string | null;
+  data_origin: DataOrigin;
+  summary: ImportSummary;
+  created_ids: number[];
+  issues: FacilityImportIssue[];
+}
+
+export interface VerificationResult {
+  facility_id: number;
+  facility_name: string;
+  verification_status: VerificationStatus;
+  data_origin: DataOrigin;
+  verified_by: number | null;
+  verifier_name: string | null;
+  verified_at: string | null;
+  last_verified_at: string | null;
+  event: VerificationEvent;
 }
 
 export interface FacilityFormValues {

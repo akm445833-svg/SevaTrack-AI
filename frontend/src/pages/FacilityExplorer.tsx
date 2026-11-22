@@ -23,6 +23,8 @@ export function FacilityExplorer() {
     state: searchParams.get("state") ?? "",
     district: searchParams.get("district") ?? "",
     facilityType: searchParams.get("type") ?? "",
+    verificationStatus: (searchParams.get("verification") ?? "") as FacilityFilterState["verificationStatus"],
+    dataOrigin: (searchParams.get("origin") ?? "") as FacilityFilterState["dataOrigin"],
     sort: searchParams.get("sort") ?? "name",
   }));
   const [page, setPage] = useState(() => Math.max(1, Number(searchParams.get("page") ?? 1) || 1));
@@ -39,9 +41,21 @@ export function FacilityExplorer() {
         state: filters.state || undefined,
         district: filters.district || undefined,
         facility_type: filters.facilityType || undefined,
+        verification_status: filters.verificationStatus || undefined,
+        data_origin: filters.dataOrigin || undefined,
         sort: filters.sort as "name" | "state" | "reliability" | "risk" | "availability",
       }),
-    [page, debouncedSearch, filters.state, filters.district, filters.facilityType, filters.sort, refreshToken],
+    [
+      page,
+      debouncedSearch,
+      filters.state,
+      filters.district,
+      filters.facilityType,
+      filters.verificationStatus,
+      filters.dataOrigin,
+      filters.sort,
+      refreshToken,
+    ],
   );
 
   useEffect(() => {
@@ -50,6 +64,8 @@ export function FacilityExplorer() {
     if (filters.state) next.set("state", filters.state);
     if (filters.district) next.set("district", filters.district);
     if (filters.facilityType) next.set("type", filters.facilityType);
+    if (filters.verificationStatus) next.set("verification", filters.verificationStatus);
+    if (filters.dataOrigin) next.set("origin", filters.dataOrigin);
     if (filters.sort !== "name") next.set("sort", filters.sort);
     if (page > 1) next.set("page", String(page));
     setSearchParams(next, { replace: true });
@@ -58,7 +74,14 @@ export function FacilityExplorer() {
 
   const activeFilterCount = useMemo(
     () =>
-      [filters.search, filters.state, filters.district, filters.facilityType].filter(Boolean).length,
+      [
+        filters.search,
+        filters.state,
+        filters.district,
+        filters.facilityType,
+        filters.verificationStatus,
+        filters.dataOrigin,
+      ].filter(Boolean).length,
     [filters],
   );
 

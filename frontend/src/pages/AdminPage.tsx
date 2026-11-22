@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
+  BadgeCheck,
   BarChart3,
   Building2,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Upload,
   Wrench,
   X,
 } from "lucide-react";
@@ -37,7 +39,8 @@ import {
 import { getDataQuality, getDataStatistics } from "@/services/dataService";
 import { extractErrorMessage } from "@/services/api";
 import type { Facility, FacilityFormValues, RiskItem } from "@/types/api";
-import { Badge, QualityBadge, RiskBadge, SyntheticBadge } from "@/components/Badge";
+import { Badge, QualityBadge, RiskBadge } from "@/components/Badge";
+import { ProvenanceBadge, ProvenanceBadges } from "@/components/Provenance";
 import { EmptyState, ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
 import { StatCard } from "@/components/StatCard";
 import { Pagination } from "@/components/Pagination";
@@ -316,7 +319,8 @@ function AdminRecordForm({ facilityId, onSaved }: { facilityId: number; onSaved:
         Add an operational record
       </h3>
       <p className="mt-1 text-xs text-slate-500">
-        Saves a verified (non-synthetic) daily record and triggers a prediction refresh when enough history exists.
+        Saves an administrator-entered daily record, marked as non-synthetic and stored under this
+        facility. Triggers a prediction refresh when enough history exists.
       </p>
 
       {message ? (
@@ -613,7 +617,15 @@ export function AdminPage() {
           </h2>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <SyntheticBadge />
+          <ProvenanceBadge />
+          <Link to="/admin/verify" className="btn-secondary">
+            <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+            Verification queue
+          </Link>
+          <Link to="/admin/import" className="btn-secondary">
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            Bulk import
+          </Link>
           <button type="button" className="btn-primary" onClick={refreshEverything} disabled={refreshing}>
             {refreshing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
             Refresh all predictions
@@ -769,6 +781,7 @@ export function AdminPage() {
                       <tr className="table-head">
                         <th className="px-5 py-3">Facility</th>
                         <th className="px-3 py-3">Location</th>
+                        <th className="px-3 py-3">Trust</th>
                         <th className="px-3 py-3">Reliability</th>
                         <th className="px-3 py-3">Risk</th>
                         <th className="px-3 py-3 text-right">Actions</th>
@@ -789,6 +802,12 @@ export function AdminPage() {
                             {facility.city}, {facility.district}
                             <br />
                             {facility.state}
+                          </td>
+                          <td className="px-3 py-3">
+                            <ProvenanceBadges
+                              origin={facility.data_origin}
+                              status={facility.verification_status}
+                            />
                           </td>
                           <td className={`px-3 py-3 font-semibold ${reliabilityTone(facility.latest_prediction?.reliability_score)}`}>
                             {formatDecimal(facility.latest_prediction?.reliability_score)}
@@ -1076,9 +1095,9 @@ export function AdminPage() {
               tone="brand"
             />
             <StatCard
-              label="Synthetic ratio"
+              label="Synthetic share"
               value={formatPercent((statistics.data?.synthetic_ratio ?? 0) * 100)}
-              hint="Every record is explicitly marked as synthetic"
+              hint="Share of dataset records explicitly marked synthetic"
               icon={FileWarning}
               tone="slate"
             />
@@ -1096,6 +1115,52 @@ export function AdminPage() {
               icon={BarChart3}
               tone="amber"
             />
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="card-pad">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <ShieldCheck className="h-4 w-4 text-brand-600" aria-hidden="true" />
+                Verification status
+              </h3>
+              <ul className="mt-3 space-y-2">
+                {(["verified", "unverified", "rejected"] as const).map((status) => (
+                  <li key={status} className="flex items-center justify-between text-sm">
+                    <ProvenanceBadges origin="other" status={status} />
+                    <span className="font-semibold text-slate-800">
+                      {formatNumber(statistics.data?.verification_counts[status] ?? 0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-slate-500">
+                Only {formatNumber(statistics.data?.verified_facilities ?? 0)} facilities have been verified
+                by an administrator. Verification is always an explicit review action.
+              </p>
+            </div>
+
+            <div className="card-pad">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Database className="h-4 w-4 text-brand-600" aria-hidden="true" />
+                Data origin
+              </h3>
+              <ul className="mt-3 space-y-2">
+                {(
+                  ["official", "admin", "citizen_report", "synthetic_demo", "other"] as const
+                ).map((origin) => (
+                  <li key={origin} className="flex items-center justify-between text-sm">
+                    <ProvenanceBadges origin={origin} status="unverified" className="[&>*:last-child]:hidden" />
+                    <span className="font-semibold text-slate-800">
+                      {formatNumber(statistics.data?.data_origin_counts[origin] ?? 0)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-xs text-slate-500">
+                {formatNumber(statistics.data?.synthetic_facilities ?? 0)} facilities are labelled as synthetic
+                demonstration data.
+              </p>
+            </div>
           </div>
 
           <div className="card overflow-hidden">
@@ -1137,6 +1202,7 @@ export function AdminPage() {
                   <thead>
                     <tr className="table-head">
                       <th className="px-5 py-3">Facility</th>
+                      <th className="px-3 py-3">Provenance</th>
                       <th className="px-3 py-3">Quality score</th>
                       <th className="px-3 py-3">Completeness</th>
                       <th className="px-3 py-3">Freshness</th>
@@ -1158,6 +1224,12 @@ export function AdminPage() {
                           <span className="text-xs text-slate-500">
                             {item.facility_type} · {item.state}
                           </span>
+                        </td>
+                        <td className="px-3 py-3">
+                          <ProvenanceBadges
+                            origin={item.data_origin}
+                            status={item.verification_status}
+                          />
                         </td>
                         <td className="px-3 py-3">
                           <div className="w-28">
@@ -1204,7 +1276,7 @@ export function AdminPage() {
           </div>
 
           <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-            <SyntheticBadge />
+            <Badge tone="slate">Mixed provenance</Badge>
             <p className="ml-1">{statistics.data?.disclaimer ?? quality.data?.disclaimer}</p>
           </div>
         </div>

@@ -6,12 +6,14 @@ from datetime import date, timedelta
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.constants import DATA_ORIGINS, VERIFICATION_STATUSES
 from app.models import Complaint, Facility, MaintenanceRecord, OperationalRecord
 
 DISCLAIMER = (
-    "All records in SevaTrack AI are synthetically generated for demonstration "
-    "and academic use. Predictions are model estimates, not verified live "
-    "government status."
+    "SevaTrack AI data has mixed provenance. Synthetic demonstration records, imported "
+    "records, administrator entries and citizen reports are kept distinct. A facility is "
+    "shown as verified only after an explicit administrator review. Predictions are model "
+    "estimates, not live government status."
 )
 
 # Weights for the composite data-quality score.
@@ -83,6 +85,8 @@ def batch_facility_quality(db: Session, today: date | None = None) -> list[dict]
                 "facility_name": facility.facility_name,
                 "facility_type": facility.facility_type,
                 "state": facility.state,
+                "data_origin": facility.data_origin,
+                "verification_status": facility.verification_status,
                 "records_last_30d": int(count_map.get(facility.id, 0)),
                 "total_records": int(total or 0),
                 "last_record_date": last_recorded.date() if last_recorded else None,
@@ -129,6 +133,18 @@ def data_statistics(db: Session) -> dict:
         {"facility_type": ftype, "records": int(count)} for ftype, count in type_rows
     ]
 
+    verification_counts = {status: 0 for status in VERIFICATION_STATUSES}
+    for status, count in db.query(
+        Facility.verification_status, func.count(Facility.id)
+    ).group_by(Facility.verification_status):
+        verification_counts[status] = int(count)
+
+    data_origin_counts = {origin: 0 for origin in DATA_ORIGINS}
+    for origin, count in db.query(
+        Facility.data_origin, func.count(Facility.id)
+    ).group_by(Facility.data_origin):
+        data_origin_counts[origin] = int(count)
+
     return {
         "facilities": int(facilities),
         "states": int(states),
@@ -140,6 +156,10 @@ def data_statistics(db: Session) -> dict:
         "synthetic_records": int(synthetic),
         "total_records": int(total),
         "synthetic_ratio": round(synthetic / total, 4) if total else 0.0,
+        "synthetic_facilities": data_origin_counts.get("synthetic_demo", 0),
+        "verified_facilities": verification_counts.get("verified", 0),
+        "verification_counts": verification_counts,
+        "data_origin_counts": data_origin_counts,
         "coverage_start": coverage_start.date() if coverage_start else None,
         "coverage_end": coverage_end.date() if coverage_end else None,
         "facilities_by_state": by_state,

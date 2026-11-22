@@ -1,12 +1,15 @@
 import { useMemo } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
-import type { FacilityFiltersMeta } from "@/types/api";
+import type { DataOrigin, FacilityFiltersMeta, VerificationStatus } from "@/types/api";
+import { ORIGIN_LABELS, VERIFICATION_LABELS } from "./Provenance";
 
 export interface FacilityFilterState {
   search: string;
   state: string;
   district: string;
   facilityType: string;
+  verificationStatus: VerificationStatus | "";
+  dataOrigin: DataOrigin | "";
   sort: string;
 }
 
@@ -15,6 +18,8 @@ export const DEFAULT_FILTERS: FacilityFilterState = {
   state: "",
   district: "",
   facilityType: "",
+  verificationStatus: "",
+  dataOrigin: "",
   sort: "name",
 };
 
@@ -35,7 +40,12 @@ export function FacilityFilters({ value, meta, onChange }: FacilityFiltersProps)
 
   const set = (patch: Partial<FacilityFilterState>) => onChange({ ...value, ...patch });
   const hasFilters =
-    Boolean(value.search) || Boolean(value.state) || Boolean(value.district) || Boolean(value.facilityType);
+    Boolean(value.search) ||
+    Boolean(value.state) ||
+    Boolean(value.district) ||
+    Boolean(value.facilityType) ||
+    Boolean(value.verificationStatus) ||
+    Boolean(value.dataOrigin);
 
   return (
     <div className="card-pad">
@@ -148,6 +158,53 @@ export function FacilityFilters({ value, meta, onChange }: FacilityFiltersProps)
             <option value="risk">Failure risk (high → low)</option>
           </select>
         </div>
+      </div>
+
+      <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="lg:col-span-3">
+          <label htmlFor="filter-verification" className="label">
+            Verification
+          </label>
+          <select
+            id="filter-verification"
+            className="input"
+            value={value.verificationStatus}
+            onChange={(event) =>
+              set({ verificationStatus: event.target.value as VerificationStatus | "" })
+            }
+          >
+            <option value="">All verification states</option>
+            {(meta?.verification_statuses ?? []).map((entry) => (
+              <option key={entry.status} value={entry.status}>
+                {VERIFICATION_LABELS[entry.status]} ({entry.count})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-3">
+          <label htmlFor="filter-origin" className="label">
+            Data origin
+          </label>
+          <select
+            id="filter-origin"
+            className="input"
+            value={value.dataOrigin}
+            onChange={(event) => set({ dataOrigin: event.target.value as DataOrigin | "" })}
+          >
+            <option value="">All data origins</option>
+            {(meta?.data_origins ?? []).map((entry) => (
+              <option key={entry.origin} value={entry.origin}>
+                {ORIGIN_LABELS[entry.origin]} ({entry.count})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <p className="self-end text-xs text-slate-500 lg:col-span-6">
+          Synthetic and unverified records stay clearly labelled. Only facilities reviewed by an
+          administrator appear as verified.
+        </p>
       </div>
     </div>
   );

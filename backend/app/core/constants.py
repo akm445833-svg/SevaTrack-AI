@@ -46,6 +46,19 @@ RISK_CATEGORIES = [
 
 DATA_SOURCE_SYNTHETIC = "demo-simulation"
 
+# Data provenance and trust. Verification is always an explicit administrator action;
+# imported or seeded records are never promoted automatically.
+DATA_ORIGINS: list[str] = [
+    "official",
+    "admin",
+    "citizen_report",
+    "synthetic_demo",
+    "other",
+]
+VERIFICATION_STATUSES: list[str] = ["unverified", "verified", "rejected"]
+VERIFICATION_ACTIONS: list[str] = ["verified", "rejected"]
+SYNTHETIC_SOURCE_NAME = "SevaTrack synthetic demonstration dataset (seed 42)"
+
 # Reasonable per-day values used as fallbacks when a facility has sparse history.
 DEFAULT_UPTIME_HOURS = 20.0
 DEFAULT_UTILIZATION_RATE = 0.55

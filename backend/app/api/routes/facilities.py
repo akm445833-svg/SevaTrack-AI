@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
@@ -37,6 +38,12 @@ def list_facilities(
     state: str | None = Query(default=None, max_length=80),
     district: str | None = Query(default=None, max_length=120),
     facility_type: str | None = Query(default=None, max_length=80),
+    verification_status: str | None = Query(
+        default=None, pattern="^(unverified|verified|rejected)$"
+    ),
+    data_origin: str | None = Query(
+        default=None, pattern="^(official|admin|citizen_report|synthetic_demo|other)$"
+    ),
     sort: str = Query(default="name", pattern="^(name|state|reliability|risk|availability)$"),
     db: Session = Depends(get_db),
 ) -> FacilityListResponse:
@@ -48,6 +55,8 @@ def list_facilities(
         state=state,
         district=district,
         facility_type=facility_type,
+        verification_status=verification_status,
+        data_origin=data_origin,
         sort=sort,
     )
     return FacilityListResponse(
@@ -90,7 +99,13 @@ def create_facility(
     db: Session = Depends(get_db),
     _: User = Depends(require_admin),
 ) -> FacilityRead:
-    facility = Facility(**payload.model_dump())
+    values = payload.model_dump()
+    values["source_name"] = values.get("source_name") or "Administrator entry"
+    facility = Facility(
+        **values,
+        data_origin="admin",
+        verification_status="unverified",
+    )
     db.add(facility)
     db.commit()
     db.refresh(facility)
@@ -172,7 +187,14 @@ def add_operational_record(
         is_synthetic=False,
     )
     db.add(record)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"An operational record for {payload.recorded_at.isoformat()} already exists",
+        ) from None
     db.refresh(record)
 
     refreshed = False

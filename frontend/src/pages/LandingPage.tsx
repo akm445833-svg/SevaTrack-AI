@@ -18,7 +18,7 @@ import { getDashboardSummary } from "@/services/dashboardService";
 import { CategoryDonut } from "@/charts/DistributionChart";
 import { StatCard } from "@/components/StatCard";
 import { Spinner } from "@/components/Feedback";
-import { SyntheticBadge } from "@/components/Badge";
+import { ProvenanceBadge } from "@/components/Provenance";
 import { formatDecimal, formatNumber, formatPercent } from "@/utils/format";
 import { useAuth } from "@/context/AuthContext";
 
@@ -120,8 +120,11 @@ export function LandingPage() {
               ) : null}
             </div>
             <p className="mt-6 flex items-center gap-2 text-xs text-slate-500">
-              <SyntheticBadge />
-              <span>Demonstration dataset — not verified government data.</span>
+              <ProvenanceBadge />
+              <span>
+                Mixed-provenance demonstration data — every record is labelled and synthetic or unverified
+                records are never presented as verified government data.
+              </span>
             </p>
           </div>
 

@@ -15,7 +15,8 @@ import { getDashboardSummary } from "@/services/dashboardService";
 import { listFacilities } from "@/services/facilityService";
 import { StatCard } from "@/components/StatCard";
 import { Spinner, ErrorState, InlineNotice } from "@/components/Feedback";
-import { SyntheticBadge, RiskBadge } from "@/components/Badge";
+import { RiskBadge } from "@/components/Badge";
+import { ProvenanceBadge } from "@/components/Provenance";
 import { ProgressBar } from "@/components/ProgressBar";
 import { CategoryDonut, CategoryRiskBars } from "@/charts/DistributionChart";
 import {
@@ -49,7 +50,7 @@ export function CitizenDashboard() {
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">Public service health at a glance</h2>
         </div>
         <div className="flex items-center gap-2">
-          <SyntheticBadge />
+          <ProvenanceBadge />
           <button type="button" className="btn-secondary" onClick={() => summary.refetch()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             Refresh
@@ -58,8 +59,9 @@ export function CitizenDashboard() {
       </div>
 
       <InlineNotice tone="info" icon={ShieldAlert}>
-        Predictions are model estimates derived from synthetic demonstration records. They are not live
-        verification of whether a facility is open right now.
+        Predictions are model estimates derived from provenance-labelled records. Synthetic, imported and
+        citizen-reported records stay clearly labelled, and only facilities reviewed by an administrator
+        appear as verified. This is not live verification of whether a facility is open right now.
       </InlineNotice>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

@@ -6,6 +6,7 @@ import { fetchAllFacilitiesForMap, fetchFilterMeta } from "@/services/facilitySe
 import { IndiaMap } from "@/components/IndiaMap";
 import { ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
 import { RiskBadge } from "@/components/Badge";
+import { ORIGIN_LABELS } from "@/components/Provenance";
 import {
   formatDecimal,
   formatNumber,
@@ -21,12 +22,16 @@ export function MapPage() {
   const [risk, setRisk] = useState("");
   const [search, setSearch] = useState("");
   const [state, setState] = useState("");
+  const [origin, setOrigin] = useState("");
+  const [verification, setVerification] = useState("");
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (facilities.data ?? []).filter((facility) => {
       if (type && facility.facility_type !== type) return false;
       if (state && facility.state !== state) return false;
+      if (origin && facility.data_origin !== origin) return false;
+      if (verification && facility.verification_status !== verification) return false;
       if (risk && normalizeRisk(facility.latest_prediction?.risk_category) !== risk) return false;
       if (
         term &&
@@ -37,7 +42,7 @@ export function MapPage() {
       }
       return true;
     });
-  }, [facilities.data, type, risk, state, search]);
+  }, [facilities.data, type, risk, state, origin, verification, search]);
 
   const averageReliability = useMemo(() => {
     const values = filtered
@@ -144,7 +149,36 @@ export function MapPage() {
                 ))}
               </select>
             </div>
-            {(search || state || type || risk) ? (
+            <div>
+              <label htmlFor="map-verification" className="label">
+                Verification
+              </label>
+              <select
+                id="map-verification"
+                className="input"
+                value={verification}
+                onChange={(event) => setVerification(event.target.value)}
+              >
+                <option value="">All verification states</option>
+                <option value="verified">Verified</option>
+                <option value="unverified">Unverified</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="map-origin" className="label">
+                Data origin
+              </label>
+              <select id="map-origin" className="input" value={origin} onChange={(event) => setOrigin(event.target.value)}>
+                <option value="">All data origins</option>
+                {meta.data?.data_origins.map((entry) => (
+                  <option key={entry.origin} value={entry.origin}>
+                    {ORIGIN_LABELS[entry.origin]} ({entry.count})
+                  </option>
+                ))}
+              </select>
+            </div>
+            {(search || state || type || risk || origin || verification) ? (
               <button
                 type="button"
                 className="btn-ghost w-full"
@@ -153,6 +187,8 @@ export function MapPage() {
                   setState("");
                   setType("");
                   setRisk("");
+                  setOrigin("");
+                  setVerification("");
                 }}
               >
                 Reset filters
@@ -190,7 +226,7 @@ export function MapPage() {
                         />
                       </div>
                       <p className="text-xs text-slate-500">
-                        {facility.city}, {facility.state} · failure{" "}
+                        {facility.city}, {facility.state} · {ORIGIN_LABELS[facility.data_origin]} · failure{" "}
                         {formatPercent(facility.latest_prediction?.failure_probability)}
                       </p>
                     </Link>

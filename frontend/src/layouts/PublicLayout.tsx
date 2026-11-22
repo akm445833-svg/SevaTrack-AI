@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Activity, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { SyntheticBadge } from "@/components/Badge";
+import { ProvenanceBadge } from "@/components/Provenance";
 
 const PUBLIC_NAV = [
   { label: "Overview", to: "/" },
@@ -169,10 +169,11 @@ export function PublicLayout() {
           <div>
             <h3 className="text-sm font-semibold text-slate-900">Data transparency</h3>
             <div className="mt-3 space-y-3 text-sm text-slate-600">
-              <SyntheticBadge />
+              <ProvenanceBadge />
               <p>
-                This demonstration uses a synthetic dataset generated for the SevaTrack AI project. Records are
-                explicitly marked as synthetic and do not represent verified government information.
+                Every facility carries a data-origin label and a verification status. Synthetic demonstration
+                records, imported records, administrator entries and citizen reports are kept distinct, and
+                only facilities reviewed by an administrator appear as verified.
               </p>
               <p className="text-xs text-slate-400">
                 Predictions are model estimates, not live operational status. Always verify with the facility

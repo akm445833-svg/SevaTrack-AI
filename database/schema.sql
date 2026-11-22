@@ -1,6 +1,9 @@
 -- SevaTrack AI - relational schema (PostgreSQL; also runs on SQLite).
--- All facility, operational, maintenance, complaint and prediction rows are
--- SYNTHETIC demonstration data. Nothing here represents live government status.
+-- Facility records carry explicit provenance: every row is labelled with a
+-- data_origin and a verification_status. Seeded detection data is marked
+-- synthetic_demo and remains unverified. A facility is only marked verified
+-- after an explicit administrator review recorded in facility_verification_events.
+-- Nothing here represents live government status.
 --
 -- The application can create these tables at startup; this file documents the
 -- canonical schema and can be used for manual provisioning or review.
@@ -29,12 +32,39 @@ CREATE TABLE IF NOT EXISTS facilities (
     longitude       DOUBLE PRECISION NOT NULL,
     operating_hours VARCHAR(80)  NOT NULL DEFAULT '24x7',
     total_capacity  INTEGER      NOT NULL DEFAULT 0,
+    source_name     VARCHAR(200) NULL,
+    source_url      VARCHAR(500) NULL,
+    verification_status VARCHAR(20) NOT NULL DEFAULT 'unverified',
+    verified_by     INTEGER      NULL REFERENCES users (id) ON DELETE SET NULL,
+    verified_at     TIMESTAMP    NULL,
+    last_verified_at TIMESTAMP   NULL,
+    data_origin     VARCHAR(24)  NOT NULL DEFAULT 'other',
     created_at      TIMESTAMP    NOT NULL,
     updated_at      TIMESTAMP    NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS ix_facilities_state_district ON facilities (state, district);
 CREATE INDEX IF NOT EXISTS ix_facilities_type ON facilities (facility_type);
+CREATE INDEX IF NOT EXISTS ix_facilities_verification_status ON facilities (verification_status);
+CREATE INDEX IF NOT EXISTS ix_facilities_data_origin ON facilities (data_origin);
+CREATE INDEX IF NOT EXISTS ix_facilities_verified_by ON facilities (verified_by);
+
+CREATE TABLE IF NOT EXISTS facility_verification_events (
+    id              INTEGER PRIMARY KEY,
+    facility_id     INTEGER NOT NULL REFERENCES facilities (id) ON DELETE CASCADE,
+    admin_id        INTEGER NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+    action          VARCHAR(20) NOT NULL,
+    previous_status VARCHAR(20) NOT NULL,
+    note            VARCHAR(1000) NULL,
+    created_at      TIMESTAMP NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS ix_facility_verification_events_facility_id
+    ON facility_verification_events (facility_id);
+CREATE INDEX IF NOT EXISTS ix_facility_verification_events_admin_id
+    ON facility_verification_events (admin_id);
+CREATE INDEX IF NOT EXISTS ix_facility_verification_facility_created
+    ON facility_verification_events (facility_id, created_at);
 
 CREATE TABLE IF NOT EXISTS operational_records (
     id                 INTEGER PRIMARY KEY,
@@ -51,6 +81,9 @@ CREATE TABLE IF NOT EXISTS operational_records (
 CREATE INDEX IF NOT EXISTS ix_operational_records_facility_id ON operational_records (facility_id);
 CREATE INDEX IF NOT EXISTS ix_operational_records_recorded_at ON operational_records (recorded_at);
 CREATE INDEX IF NOT EXISTS ix_operational_facility_recorded ON operational_records (facility_id, recorded_at);
+-- One canonical operational record per facility per recorded date.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_operational_records_facility_recorded_at
+    ON operational_records (facility_id, recorded_at);
 
 CREATE TABLE IF NOT EXISTS maintenance_records (
     id                 INTEGER PRIMARY KEY,

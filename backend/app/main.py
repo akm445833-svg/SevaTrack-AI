@@ -15,6 +15,7 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.database.session import engine, init_db
 from app.ml.model_store import ModelUnavailableError, model_store
+from app.services.import_service import ImportRequestError
 from app.services.prediction_service import PredictionError
 from app.services.seed import seed_if_empty
 
@@ -43,7 +44,10 @@ app = FastAPI(
     title="SevaTrack AI API",
     description=(
         "AI-based public facility availability and reliability prediction system. "
-        "All facility data is synthetic demonstration data, not live government status."
+        "Facility records carry explicit provenance: synthetic demonstration data, "
+        "administrator entries, imported records and citizen reports are kept distinct. "
+        "A facility is only shown as verified after an explicit administrator review. "
+        "Predictions are model estimates, not live government status."
     ),
     version=settings.version,
     lifespan=lifespan,
@@ -54,7 +58,12 @@ app = FastAPI(
         {"name": "Facilities", "description": "Browse, search and administer facilities"},
         {"name": "Predictions", "description": "Availability, reliability and failure-risk inference"},
         {"name": "Dashboard", "description": "Citizen dashboard and AI analytics aggregates"},
-        {"name": "Administrator", "description": "Administrator-only monitoring endpoints"},
+        {
+            "name": "Administrator",
+            "description": (
+                "Administrator-only monitoring, bulk import and facility verification endpoints"
+            ),
+        },
         {"name": "Data", "description": "Data quality and dataset statistics"},
     ],
 )
@@ -88,6 +97,11 @@ async def model_error_handler(request: Request, exc: ModelUnavailableError) -> J
     return JSONResponse(status_code=503, content={"detail": str(exc)})
 
 
+@app.exception_handler(ImportRequestError)
+async def import_error_handler(request: Request, exc: ImportRequestError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": str(exc)})
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
     errors = [
@@ -113,8 +127,10 @@ def root() -> dict:
         "docs": "/docs",
         "health": "/health",
         "disclaimer": (
-            "All facility records are synthetic demonstration data. Predictions are model "
-            "estimates, not verified live status."
+            "Facility records have mixed provenance and are labelled as synthetic demo, "
+            "imported, administrator-entered or citizen-reported data. Only records marked "
+            "verified have passed an administrator review. Predictions are model estimates, "
+            "not verified live status."
         ),
     }
 

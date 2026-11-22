@@ -11,6 +11,8 @@ class FacilityQuality(BaseModel):
     facility_name: str
     facility_type: str
     state: str
+    data_origin: str
+    verification_status: str
     completeness: float
     freshness: float
     volume: float
@@ -40,6 +42,10 @@ class DataStatistics(BaseModel):
     synthetic_records: int
     total_records: int
     synthetic_ratio: float
+    synthetic_facilities: int
+    verified_facilities: int
+    verification_counts: dict[str, int]
+    data_origin_counts: dict[str, int]
     coverage_start: date | None
     coverage_end: date | None
     facilities_by_state: list[dict[str, object]]

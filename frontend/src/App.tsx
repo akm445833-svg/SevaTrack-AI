@@ -15,6 +15,8 @@ import { FacilityDetail } from "@/pages/FacilityDetail";
 import { AnalyticsPage } from "@/pages/AnalyticsPage";
 import { MapPage } from "@/pages/MapPage";
 import { AdminPage } from "@/pages/AdminPage";
+import { AdminImportPage } from "@/pages/AdminImportPage";
+import { AdminVerificationPage } from "@/pages/AdminVerificationPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 function ScrollToTop() {
@@ -98,6 +100,8 @@ export default function App() {
             <Route element={<ProtectedRoute adminOnly />}>
               <Route element={<AppLayout />}>
                 <Route path="admin" element={<AdminPage />} />
+                <Route path="admin/import" element={<AdminImportPage />} />
+                <Route path="admin/verify" element={<AdminVerificationPage />} />
               </Route>
             </Route>
 

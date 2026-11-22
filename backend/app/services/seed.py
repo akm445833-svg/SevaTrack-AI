@@ -9,6 +9,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.core.config import PROJECT_DIR, settings
+from app.core.constants import SYNTHETIC_SOURCE_NAME
 from app.core.security import hash_password
 from app.database.session import SessionLocal
 from app.models import (
@@ -95,6 +96,10 @@ def seed_database(db: Session, reset: bool = False) -> dict:
             longitude=float(row.longitude),
             operating_hours=row.operating_hours,
             total_capacity=int(row.total_capacity),
+            source_name=SYNTHETIC_SOURCE_NAME,
+            source_url=None,
+            data_origin="synthetic_demo",
+            verification_status="unverified",
         )
         db.add(facility)
         facilities.append(facility)

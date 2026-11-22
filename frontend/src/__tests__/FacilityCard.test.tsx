@@ -16,6 +16,14 @@ const facility: Facility = {
   longitude: 73.85,
   operating_hours: "24x7",
   total_capacity: 320,
+  source_name: "Municipal Health Registry",
+  source_url: "https://registry.example.gov.in/pune",
+  verification_status: "verified",
+  data_origin: "official",
+  verified_by: 3,
+  verifier_name: "Test Admin",
+  verified_at: "2026-11-20T09:00:00",
+  last_verified_at: "2026-11-20T09:00:00",
   created_at: "2026-01-01T00:00:00",
   updated_at: "2026-01-02T00:00:00",
   latest_prediction: {
@@ -46,6 +54,8 @@ describe("FacilityCard", () => {
     expect(screen.getByText("81.2")).toBeInTheDocument();
     expect(screen.getByText("18.4%")).toBeInTheDocument();
     expect(screen.getByText(/low risk/i)).toBeInTheDocument();
+    expect(screen.getByText("Official source")).toBeInTheDocument();
+    expect(screen.getByText("Verified")).toBeInTheDocument();
     expect(screen.getByRole("link")).toHaveAttribute("href", "/facilities/12");
   });
 

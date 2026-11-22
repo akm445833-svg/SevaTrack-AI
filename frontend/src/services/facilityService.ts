@@ -1,4 +1,5 @@
 import type {
+  DataOrigin,
   Facility,
   FacilityDetail,
   FacilityFiltersMeta,
@@ -6,6 +7,7 @@ import type {
   FacilityHistory,
   FacilityListResponse,
   OperationalRecord,
+  VerificationStatus,
 } from "@/types/api";
 import { api } from "./api";
 
@@ -16,6 +18,8 @@ export interface FacilityQuery {
   state?: string;
   district?: string;
   facility_type?: string;
+  verification_status?: VerificationStatus;
+  data_origin?: DataOrigin;
   sort?: "name" | "state" | "reliability" | "risk" | "availability";
 }
 

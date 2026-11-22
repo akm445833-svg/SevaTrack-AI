@@ -6,12 +6,15 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, nulls_last
 from sqlalchemy.orm import Session
 
+from app.core.constants import DATA_ORIGINS, VERIFICATION_STATUSES
 from app.models import (
     Complaint,
     Facility,
+    FacilityVerificationEvent,
     MaintenanceRecord,
     OperationalRecord,
     Prediction,
+    User,
 )
 from app.services.dashboard_service import latest_prediction_subquery
 
@@ -45,6 +48,13 @@ def facility_dict(facility: Facility) -> dict:
         "longitude": facility.longitude,
         "operating_hours": facility.operating_hours,
         "total_capacity": facility.total_capacity,
+        "source_name": facility.source_name,
+        "source_url": facility.source_url,
+        "verification_status": facility.verification_status,
+        "data_origin": facility.data_origin,
+        "verified_by": facility.verified_by,
+        "verified_at": facility.verified_at,
+        "last_verified_at": facility.last_verified_at,
         "created_at": facility.created_at,
         "updated_at": facility.updated_at,
     }
@@ -58,6 +68,9 @@ def list_facilities(
     state: str | None = None,
     district: str | None = None,
     facility_type: str | None = None,
+    verification_status: str | None = None,
+    data_origin: str | None = None,
+    exclude_synthetic: bool = False,
     sort: str = "name",
 ) -> tuple[list[dict], int, int]:
     filters = []
@@ -74,6 +87,12 @@ def list_facilities(
         filters.append(Facility.district == district)
     if facility_type:
         filters.append(Facility.facility_type == facility_type)
+    if verification_status:
+        filters.append(Facility.verification_status == verification_status)
+    if data_origin:
+        filters.append(Facility.data_origin == data_origin)
+    if exclude_synthetic:
+        filters.append(Facility.data_origin != "synthetic_demo")
 
     total = db.query(func.count(Facility.id)).filter(*filters).scalar() or 0
 
@@ -120,6 +139,30 @@ def get_facility_detail(db: Session, facility_id: int) -> dict | None:
 
     payload = facility_dict(facility)
     payload["latest_prediction"] = prediction_summary(prediction)
+    verifier_name = None
+    if facility.verified_by is not None:
+        verifier_name = (
+            db.query(User.name).filter(User.id == facility.verified_by).scalar()
+        )
+    payload["verifier_name"] = verifier_name
+    payload["verification_history"] = [
+        {
+            "id": event.id,
+            "facility_id": event.facility_id,
+            "admin_id": event.admin_id,
+            "admin_name": admin_name,
+            "action": event.action,
+            "previous_status": event.previous_status,
+            "note": event.note,
+            "created_at": event.created_at,
+        }
+        for event, admin_name in db.query(FacilityVerificationEvent, User.name)
+        .outerjoin(User, User.id == FacilityVerificationEvent.admin_id)
+        .filter(FacilityVerificationEvent.facility_id == facility_id)
+        .order_by(FacilityVerificationEvent.created_at.desc(), FacilityVerificationEvent.id.desc())
+        .limit(20)
+        .all()
+    ]
     payload["operational_records"] = (
         db.query(func.count(OperationalRecord.id))
         .filter(OperationalRecord.facility_id == facility_id)
@@ -161,7 +204,32 @@ def facility_meta(db: Session) -> dict:
         .group_by(Facility.facility_type)
         .order_by(func.count(Facility.id).desc())
     ]
-    return {"states": states, "districts": districts, "facility_types": types, "total": len(states)}
+    verification_counts = {
+        status: int(count)
+        for status, count in db.query(Facility.verification_status, func.count(Facility.id))
+        .group_by(Facility.verification_status)
+    }
+    origin_counts = {
+        origin: int(count)
+        for origin, count in db.query(Facility.data_origin, func.count(Facility.id))
+        .group_by(Facility.data_origin)
+    }
+    verification_statuses = [
+        {"status": status, "count": verification_counts.get(status, 0)}
+        for status in VERIFICATION_STATUSES
+    ]
+    data_origins = [
+        {"origin": origin, "count": origin_counts.get(origin, 0)} for origin in DATA_ORIGINS
+    ]
+    total_facilities = db.query(func.count(Facility.id)).scalar() or 0
+    return {
+        "states": states,
+        "districts": districts,
+        "facility_types": types,
+        "verification_statuses": verification_statuses,
+        "data_origins": data_origins,
+        "total": int(total_facilities),
+    }
 
 
 def facility_history(db: Session, facility_id: int, days: int = 120) -> dict | None:

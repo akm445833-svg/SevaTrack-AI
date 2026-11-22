@@ -10,6 +10,7 @@ import {
   formatDateTime,
 } from "@/utils/format";
 import { RiskBadge } from "./Badge";
+import { ProvenanceBadges } from "./Provenance";
 
 export function FacilityCard({ facility }: { facility: Facility }) {
   const prediction = facility.latest_prediction;
@@ -30,6 +31,11 @@ export function FacilityCard({ facility }: { facility: Facility }) {
               {facility.city}, {facility.district}, {facility.state}
             </span>
           </p>
+          <ProvenanceBadges
+            origin={facility.data_origin}
+            status={facility.verification_status}
+            className="mt-2"
+          />
         </div>
         <RiskBadge risk={prediction?.risk_category} />
       </div>
