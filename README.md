@@ -37,9 +37,9 @@ Highlights added in this release:
   from an authorised source, and an explicit live-feed-unavailable state.
 - Unified search, grounded Hindi/English retrieval, owner-scoped complaint assistance and
   stored-ML-only answers without an external LLM.
-- 41 application tables, Alembic revisions `0001`–`0014`, 208 backend tests and 83 frontend
-  tests passed in the latest local run. The earlier 11-test Playwright run was not repeated
-  after the final email and Street View changes.
+- 41 application tables, Alembic revisions `0001`–`0016`, 237 backend tests and 113 frontend
+  tests passed in the latest local run. The Playwright suite (including a new 320px coverage
+  spec) was not run in this environment.
 
 ## What it does
 
@@ -766,8 +766,8 @@ JWT is sent as `Authorization: Bearer <token>`; admin-only routes require the `a
 ## Tests (locally executed)
 
 ```bash
-cd backend && pytest                 # latest: 208 passed
-cd frontend && npm test              # latest: 83 passed
+cd backend && pytest                 # latest: 237 passed
+cd frontend && npm test              # latest: 113 passed
 cd frontend && npm run build         # tsc + vite production build
 
 # Browser E2E: start the backend on :8000 with a seeded DB and the frontend on :5173,
@@ -779,7 +779,7 @@ cd frontend && E2E_ADMIN_PASSWORD='<seeded admin password>' npm run test:e2e
 
 Latest unit/build results on 2026-11-25:
 
-- Backend: **208 passed** (auth/RBAC, facilities CRUD + duplicate record guard, predictions,
+- Backend: **237 passed** (auth/RBAC, facilities CRUD + duplicate record guard, predictions,
   dashboard, admin risks, data quality/statistics, health/OpenAPI; Phase 1: CSV/JSON
   validation, duplicate detection, import permissions, provenance preservation, verification
   workflow/history, synthetic verify guard, unauthorized verification attempts,
@@ -809,7 +809,7 @@ Latest unit/build results on 2026-11-25:
   alerts with actor exclusion, stored disruption alerts, no-email-without-provider semantics,
   outbox queue/send/failure/exponential-backoff/retry, and the admin operations summary with
   citizen access denied).
-- Frontend: **83 passed** across 23 test files (includes Gmail-verification flows, Street View
+- Frontend: **113 passed** across 25 test files (includes Gmail-verification flows, Street View
   imagery availability/unavailable states and panorama cleanup; Phase 4 adds forgot-password, reset and verify
   flows, administrator user management with self-protection, audit tab and refresh-token
   storage behaviour; Phase 5 adds availability filtering, denied-permission handling, nearby
@@ -820,8 +820,9 @@ Latest unit/build results on 2026-11-25:
   facility watch subscription from the detail page, and the admin operations/email panels
   including honest unconfigured-provider state and outbox processing).
 - Browser E2E: the earlier **11-test** Playwright run and **44-route** audit passed before the
-  final email/Street View changes; they were not rerun in this review.
-- Production build: succeeded (`tsc -b` + Vite); 2,184 modules transformed. The existing
+  final email/Street View changes; they were not rerun. A 320px coverage-page overflow test was
+  added to `frontend/e2e/responsive.spec.ts` but has not been executed here.
+- Production build: succeeded (`tsc -b` + Vite); 2,186 modules transformed. The existing
   >500 kB chunk-size warning remains.
 - Browser smoke test: landing, login → admin console, facility detail + on-demand prediction,
   analytics, map (520 markers), citizen dashboard, admin create/edit/delete + operational
@@ -905,11 +906,12 @@ Latest unit/build results on 2026-11-25:
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` defines three jobs that run on pushes and pull requests to `main`:
+`.github/workflows/ci.yml` defines four jobs that run on pushes and pull requests to `main`:
 
 | Job | Steps |
 | --- | --- |
 | `backend` | Python 3.11, `pip install -r requirements.txt`, `alembic upgrade head` on a fresh SQLite database, `pytest` |
+| `postgres-migrations` | PostgreSQL 16 service container, `alembic upgrade head` on a fresh database, then asserts `alembic current` is at a single head |
 | `frontend` | Node 20, `npm ci`, `npm test`, `npm run build` |
 | `e2e` | seeds a SQLite database through `SEED_ON_STARTUP`, starts the API on `:8000`, installs Chromium, runs `npm run test:e2e` against the Vite dev server, uploads the Playwright report on failure |
 
@@ -1048,9 +1050,10 @@ URLs are claimed in this repository because nothing has been deployed from this 
   background worker or scheduler; retries use exponential backoff and messages stop at the
   configured attempt ceiling; delivery is best effort and is never guaranteed; and notification
   rate limits are database-backed per user but per-process for the general API limiter.
-- Authentication limitations: signup verification links are delivered through configured Gmail
-  SMTP in production, and existing accounts are grandfathered by migration `0014`; password-reset
-  email is not implemented. The rate limiter and lockout counters are in-process and therefore per instance —
+- Authentication limitations: signup verification and password-reset links are delivered through
+  configured Gmail SMTP in production, and existing accounts are grandfathered by migration
+  `0014`. Delivery is reported as sent only after the provider accepts it; real Gmail delivery
+  has been exercised only with a mocked SMTP transport, not a live mailbox. The rate limiter and lockout counters are in-process and therefore per instance —
   a multi-instance deployment should move them to a shared store such as Redis; there is no
   multi-factor authentication or refresh-token device list; and audit logs are append-only in
   the database but not yet exported to an external SIEM.

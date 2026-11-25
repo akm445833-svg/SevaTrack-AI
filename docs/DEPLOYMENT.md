@@ -147,7 +147,7 @@ Keep the existing `ACCESS_TOKEN_*`, `REFRESH_TOKEN_*`, `PASSWORD_MIN_LENGTH`,
 
 ## 3. Database migrations
 
-The release adds seven schema migrations and one existing-account verification backfill:
+The release adds eight schema migrations (one of which is the existing-account verification backfill):
 
 | Revision | Purpose |
 | --- | --- |
@@ -171,7 +171,7 @@ application tables plus `alembic_version`.
 > `alembic_version` was still `0008_notification_delivery`. `0009` must be reviewed against
 > that exact state before approval. Do not connect, migrate, stamp, seed or deploy from this
 > workspace. Required approval inputs are a verified backup, an isolated PostgreSQL rehearsal,
-> the schema/row-count comparison and an explicit go-ahead for `0009`–`0014`.
+> the schema/row-count comparison and an explicit go-ahead for `0009`–`0016`.
 
 Validation performed against a fresh SQLite database:
 
@@ -221,7 +221,8 @@ and leave the schema forward-compatible. If a schema rollback is genuinely requi
 alembic downgrade 0008_notification_delivery
 ```
 
-This drops the Phase-A tables and photo-provenance columns. Export any imported
+This drops the Phase-A tables, photo-provenance columns, locality/PIN columns and the
+delivery-timestamp column. Export any imported
 healthcare/transport/source data first. Never run it against a database whose new data
 must be retained.
 

@@ -12,9 +12,9 @@ deployment readiness.
 | --- | --- |
 | Local application | Implemented and exercised against a disposable eight-city SQLite database |
 | Local OSM snapshot | 5,362 facilities and 2,340 transport projections in the disposable SQLite database; all facilities and transport stops remain unverified |
-| Tests/build | 208 backend and 83 frontend tests passed; TypeScript/Vite build passed |
-| Browser checks | Earlier 11-test Playwright run and 44-route audit passed before the final email/Street View changes; not rerun in this review |
-| Migrations | Fresh SQLite `0001` → `0014` passed; existing-user verification backfill rehearsal passed |
+| Tests/build | 237 backend and 113 frontend tests passed; TypeScript/Vite build passed |
+| Browser checks | Earlier 11-test Playwright run and 44-route audit passed before the final email/Street View changes; not rerun. A new 320px coverage spec is added but not executed |
+| Migrations | Fresh SQLite `0001` → `0016` passed; existing-user verification backfill rehearsal passed |
 | Presentation | Editable 18-slide PPTX generated; all 18 rendered slides visually reviewed |
 | Git | Release work is prepared on the preserved working tree; see section 9 |
 | This release | No production migration, seed, data modification or deployment was performed |
@@ -135,12 +135,12 @@ real-world forecast. Synthetic training data and real OSM directory data remain 
 
 | Check | Result | Notes |
 | --- | --- | --- |
-| Backend `pytest` | **208 passed, 1 expected warning** | Auth/RBAC, verification, complaints, uploads, geocoding, imports, OSM projections, assistant, search, healthcare, transport, predictions, ML lifecycle, notifications and DB safety |
-| Frontend `npm test` | **83 passed / 23 files** | Includes signup-verification UX and Street View availability, unavailable and cleanup cases |
-| TypeScript + Vite | **Passed** | 2,184 modules transformed; production build completed with the existing >500 kB chunk warning |
-| Playwright | **Not rerun** | The earlier 11-test run (10 desktop Chromium + 1 mobile profile) predates the final email/Street View changes; the temporary backend did not become reachable during this attempt |
+| Backend `pytest` | **237 passed, 1 expected warning** | Auth/RBAC, verification, delivery truthfulness/cooldowns, complaints, uploads, geocoding, read-only geo coverage, resumable OSM tiles, imports, OSM projections, assistant, search, healthcare, transport, predictions, ML lifecycle, notifications and DB safety |
+| Frontend `npm test` | **113 passed / 25 files** | Includes signup-verification UX, delivery-unavailable/failed/cooldown states, Street View availability, unavailable and cleanup cases, coverage UI and URL sanitisation |
+| TypeScript + Vite | **Passed** | 2,186 modules transformed; production build completed with the existing >500 kB chunk warning |
+| Playwright | **Not rerun** | The earlier 11-test run (10 desktop Chromium + 1 mobile profile) predates the final email/Street View changes; a new 320px coverage overflow spec is added but not executed here |
 | Route audit | **Not rerun** | Earlier 44-route audit (27 desktop + 17 mobile) predates the final email/Street View changes |
-| Fresh SQLite migration | **Passed** | Head `0014_legacy_email_verification`; 41 application tables + `alembic_version` |
+| Fresh SQLite migration | **Passed** | Head `0016_auth_token_delivery`; 41 application tables + `alembic_version`; `alembic heads` reports a single head |
 | Existing-user backfill rehearsal | **Passed** | A pre-existing unverified user at `0013` was marked verified with its original `created_at`; database was disposable |
 | Simulated schema drift | **Passed** | At `0008`, an ORM-shaped empty `data_sources` table was created, then `0009` → `0013` completed with required columns/index/head |
 | `npm audit` | **0 vulnerabilities** in the earlier release run | Dependency lockfile unchanged by documentation/presentation work |
@@ -212,23 +212,29 @@ separate explicit approval and an export. Never drop/reset/truncate production t
 
 ## 9. Git and deployment readiness
 
-Baseline branch: `main` at `7386d70`. The release working tree contains the intended backend,
-frontend, migrations, OSM reports, documentation and presentation changes. Local SQLite files,
-uploads, `.env` files and temporary review/cleanup scripts must not be committed.
+Baseline: `main` at `7386d70`. The work is on branch `deployment-safety-fixes`, whose local
+commit `934aec1` contains the backend, frontend, migrations, OSM reports, documentation and
+presentation changes. That commit also contains three temporary artefacts
+(`.review_report_tmp.txt`, `backend/.tmp_cleanup_phase7.py`, `backend/pytest-final.xml`); they
+have been deleted from the working tree and must be included in the follow-up commit before
+pushing. No `.env`, database, `.venv`, `node_modules`, build output or secret is tracked.
 
 Safe release path:
 
-1. Create `deployment-safety-fixes` from the preserved working tree.
-2. Review/stage only intended files and scan for secrets; commit locally.
-3. Push that non-production branch and run GitHub CI. **Do not push the configured production
-   branch or trigger Render auto-migration.**
-4. Open/review a PR. Production deployment waits for section 8 approval and verified backup.
+1. Commit the working-tree removal of the three temporary artefacts (or amend the local commit)
+   and rescan the staged file list for secrets.
+2. Push `deployment-safety-fixes` (not `main`) and run GitHub CI, including the PostgreSQL 16
+   migration job.
+3. Open/review a PR. **Do not push the configured production branch or enable Render
+   auto-deploy.**
+4. Production deployment waits for section 8 approval and a verified backup.
 
 Remaining blockers: deployed API lacks the healthcare/transport metadata routes; production
 migration approval; verified PostgreSQL backup/rehearsal; authenticated Render/Vercel access; Gmail App Password and restricted
 Google Maps browser key configuration; final API/frontend origins for CORS; and measured live URL
-verification. No production seeder, synthetic production seed or paid resource is required or
-authorised. No live deployment is claimed until real URLs pass the checklist.
+verification. Real Gmail delivery, live Street View imagery and the GitHub-hosted PostgreSQL job
+have not been exercised here. No production seeder, synthetic production seed or paid resource
+is required or authorised. No live deployment is claimed until real URLs pass the checklist.
 
 ## 10. Final limitations
 
