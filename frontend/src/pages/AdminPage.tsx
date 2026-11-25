@@ -78,6 +78,22 @@ const FACILITY_TYPES = [
   "Public Parking",
   "Community Shelter",
   "Other Public Infrastructure",
+  "Hospital",
+  "Clinic",
+  "Bus Stop",
+  "Railway Station",
+  "College",
+  "University",
+  "Community Centre",
+  "Government Office",
+  "Public Shelter",
+  "School",
+  "Police Station",
+  "Fire Station",
+  "Metro Station",
+  "Bus Route",
+  "Metro Route",
+  "Train",
 ];
 
 type Tab = "overview" | "facilities" | "records" | "quality";

@@ -4,8 +4,15 @@ import axios, {
 } from "axios";
 import type { TokenResponse } from "@/types/api";
 
-const rawBase = (import.meta.env.VITE_API_BASE_URL ?? "http://127.0.0.1:8000").trim();
-export const API_BASE_URL = rawBase.replace(/\/+$/, "");
+const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+
+export function normalizeApiBaseUrl(value: string): string {
+  const normalized = value.trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+  return normalized || DEFAULT_API_BASE_URL;
+}
+
+const rawBase = (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL).trim();
+export const API_BASE_URL = normalizeApiBaseUrl(rawBase);
 
 export const TOKEN_KEY = "sevatrack.token";
 export const REFRESH_KEY = "sevatrack.refresh";
@@ -44,10 +51,12 @@ async function refreshAccessToken(): Promise<string> {
         { refresh_token: refreshToken },
         { timeout: 30_000 },
       );
-      localStorage.setItem(TOKEN_KEY, data.access_token);
+      const access = data.access_token;
+      if (!access) throw new Error("Refresh response did not include an access token");
+      localStorage.setItem(TOKEN_KEY, access);
       if (data.refresh_token) localStorage.setItem(REFRESH_KEY, data.refresh_token);
       if (data.user) localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-      return data.access_token;
+      return access;
     })().finally(() => {
       refreshInFlight = null;
     });

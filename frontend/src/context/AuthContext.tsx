@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import axios from "axios";
-import type { User } from "@/types/api";
+import type { EmailDeliveryStatus, User } from "@/types/api";
 import {
   clearSession,
   fetchCurrentUser,
@@ -26,6 +26,10 @@ import { SESSION_EXPIRED_EVENT, TOKEN_KEY, USER_KEY } from "@/services/api";
 export interface RegisterResult {
   user: User;
   verificationToken: string | null;
+  verificationEmailSent: boolean;
+  emailDelivery: EmailDeliveryStatus;
+  emailMessage: string | null;
+  emailRetryAfterSeconds: number | null;
 }
 
 interface AuthContextValue {
@@ -86,11 +90,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (payload: RegisterPayload) => {
     const session = await registerRequest(payload);
+    if (!session.access_token) {
+      // Verification is required: no session is issued until the address is
+      // confirmed. Keep the returned user for messaging only.
+      clearSession();
+      setUser(null);
+      return {
+        user: session.user,
+        verificationToken: session.email_verification_token ?? null,
+        verificationEmailSent: session.verification_email_sent ?? false,
+        emailDelivery: session.email_delivery ?? "not_requested",
+        emailMessage: session.email_message ?? null,
+        emailRetryAfterSeconds: session.email_retry_after_seconds ?? null,
+      };
+    }
     const stored = storeSession(session);
     setUser(stored);
     return {
       user: stored,
       verificationToken: session.email_verification_token ?? null,
+      verificationEmailSent: session.verification_email_sent ?? false,
+      emailDelivery: session.email_delivery ?? "not_requested",
+      emailMessage: session.email_message ?? null,
+      emailRetryAfterSeconds: session.email_retry_after_seconds ?? null,
     };
   }, []);
 

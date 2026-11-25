@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Activity, LogOut, Menu, X } from "lucide-react";
+import { Activity, LogOut, Menu, Search, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { ProvenanceBadge } from "@/components/Provenance";
 
 const PUBLIC_NAV = [
   { label: "Overview", to: "/" },
+  { label: "AI Assistant", to: "/assistant" },
   { label: "Facility Explorer", to: "/facilities" },
+  { label: "Healthcare", to: "/healthcare" },
+  { label: "Transport", to: "/transport" },
   { label: "India Map", to: "/map" },
+  { label: "Coverage", to: "/coverage" },
   { label: "AI Analytics", to: "/analytics" },
 ];
 
@@ -21,6 +25,7 @@ export function PublicLayout() {
   const { user, logout, isAdmin } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [quickSearch, setQuickSearch] = useState("");
 
   const handleLogout = () => {
     logout();
@@ -44,7 +49,7 @@ export function PublicLayout() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+          <nav className="hidden items-center gap-1 xl:flex" aria-label="Main navigation">
             {PUBLIC_NAV.map((item) => (
               <NavLink key={item.to} to={item.to} className={navClass} end={item.to === "/"}>
                 {item.label}
@@ -52,7 +57,37 @@ export function PublicLayout() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 xl:flex">
+            <form
+              className="hidden 2xl:block"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const term = quickSearch.trim();
+                if (term.length >= 2) {
+                  navigate(`/search?q=${encodeURIComponent(term)}`);
+                  setQuickSearch("");
+                  setOpen(false);
+                }
+              }}
+            >
+              <label htmlFor="public-quick-search" className="sr-only">
+                Search facilities, doctors and transport
+              </label>
+              <div className="relative">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="public-quick-search"
+                  type="search"
+                  className="input w-56 py-1.5 pl-9 text-sm"
+                  placeholder="Search services…"
+                  value={quickSearch}
+                  onChange={(event) => setQuickSearch(event.target.value)}
+                />
+              </div>
+            </form>
             {user ? (
               <>
                 <Link to="/dashboard" className="btn-secondary">
@@ -82,7 +117,7 @@ export function PublicLayout() {
 
           <button
             type="button"
-            className="btn-ghost md:hidden"
+            className="btn-ghost xl:hidden"
             onClick={() => setOpen((value) => !value)}
             aria-expanded={open}
             aria-label="Toggle navigation menu"
@@ -92,7 +127,7 @@ export function PublicLayout() {
         </div>
 
         {open ? (
-          <div className="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
+          <div className="border-t border-slate-200 bg-white px-4 py-4 xl:hidden">
             <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
               {PUBLIC_NAV.map((item) => (
                 <NavLink

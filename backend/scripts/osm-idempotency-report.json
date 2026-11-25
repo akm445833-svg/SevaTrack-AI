@@ -1,0 +1,46 @@
+{
+  "database": "C:\\Users\\vinay\\OneDrive\\Desktop\\Sevatrack Ai\\backend\\scripts\\osm-eight-cities-map.sqlite",
+  "persistent_write": true,
+  "mode": "commit",
+  "source": {
+    "name": "OpenStreetMap (official map API)",
+    "kind": "open_data",
+    "provider": "OpenStreetMap Foundation",
+    "source_type": "openstreetmap",
+    "homepage_url": "https://www.openstreetmap.org",
+    "license_name": "Open Database License (ODbL) 1.0",
+    "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "api_endpoint": "https://api.openstreetmap.org/api/0.6/map.json",
+    "terms_notes": "Bounded central-city extracts; ODbL attribution required; records remain unverified."
+  },
+  "cities": {
+    "Lucknow": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 265,
+            "accepted": 0,
+            "duplicates": 201,
+            "rejected": 64
+          },
+          "transport_records": 0,
+          "hospital_profiles": 0,
+          "duration_seconds": 5.17
+        }
+      ],
+      "records_before": 201,
+      "records_after": 201,
+      "bounding_box": [
+        26.839999999999996,
+        80.91,
+        26.9,
+        80.97
+      ]
+    }
+  },
+  "started_at": "2026-11-24T17:28:23Z",
+  "finished_at": "2026-11-24T17:28:30Z"
+}

@@ -1,0 +1,46 @@
+{
+  "database": "C:\\backend\\scripts\\osm-eight-cities.sqlite",
+  "mode": "commit",
+  "cities": {
+    "Lucknow": [
+      {
+        "batch": "civic-1",
+        "status": "failed",
+        "error": "Overpass request failed: Server error '502 Bad Gateway' for url 'https://overpass-api.de/api/interpreter'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "duration_seconds": 6.73
+      },
+      {
+        "batch": "civic-2",
+        "status": "failed",
+        "error": "Overpass request failed: The read operation timed out",
+        "duration_seconds": 31.2
+      },
+      {
+        "batch": "civic-3",
+        "status": "failed",
+        "error": "Overpass request failed: The read operation timed out",
+        "duration_seconds": 31.76
+      },
+      {
+        "batch": "civic-4",
+        "status": "failed",
+        "error": "Overpass request failed: Server error '502 Bad Gateway' for url 'https://overpass-api.de/api/interpreter'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "duration_seconds": 31.25
+      },
+      {
+        "batch": "stops",
+        "status": "failed",
+        "error": "Overpass request failed: Client error '429 Too Many Requests' for url 'https://overpass-api.de/api/interpreter'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+        "duration_seconds": 6.55
+      },
+      {
+        "batch": "routes",
+        "status": "failed",
+        "error": "Overpass request failed: The read operation timed out",
+        "duration_seconds": 53.55
+      }
+    ]
+  },
+  "started_at": "2026-11-24T14:53:01Z",
+  "finished_at": "2026-11-24T14:55:49Z"
+}

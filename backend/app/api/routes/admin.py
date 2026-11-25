@@ -108,7 +108,7 @@ def review_queue(
     ),
     data_origin: str | None = Query(
         default=None,
-        pattern="^(official|admin|citizen_report|synthetic_demo|other)$",
+        pattern="^(official|admin|citizen_report|synthetic_demo|open_data|authorized_feed|other)$",
     ),
     search: str | None = Query(default=None, max_length=120),
     state: str | None = Query(default=None, max_length=80),

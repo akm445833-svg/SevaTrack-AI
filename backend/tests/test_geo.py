@@ -236,6 +236,129 @@ def test_geocoding_validates_query(client):
     assert client.get("/api/v1/geo/search", params={"q": "Pune", "limit": 11}).status_code == 422
 
 
+def test_coverage_reports_stored_facilities(client, seeded):
+    response = client.get("/api/v1/geo/coverage")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["total_facilities"] == 2
+    assert body["total_states"] == 1
+    assert body["total_districts"] == 1
+    assert body["total_cities"] == 1
+    assert body["with_locality"] == 0
+    assert body["with_postal_code"] == 0
+    assert body["cached"] is False
+    assert body["cities"] == [
+        {
+            "state": "Maharashtra",
+            "district": "Pune",
+            "city": "Pune",
+            "facility_count": 2,
+            "locality_count": 0,
+            "postal_code_count": 0,
+            "verified_count": 0,
+            "unverified_count": 2,
+        }
+    ]
+
+    again = client.get("/api/v1/geo/coverage")
+    assert again.status_code == 200
+    assert again.json()["cached"] is True
+
+
+def test_coverage_distinguishes_source_locality_and_pin(client, seeded, db):
+    facility = seeded["facility"]
+    facility.locality = "Shivajinagar"
+    facility.postal_code = "411005"
+    facility.verification_status = "verified"
+    db.commit()
+
+    body = client.get("/api/v1/geo/coverage").json()
+    assert body["with_locality"] == 1
+    assert body["with_postal_code"] == 1
+    city = body["cities"][0]
+    assert city["locality_count"] == 1
+    assert city["postal_code_count"] == 1
+    assert city["verified_count"] == 1
+    assert city["unverified_count"] == 1
+
+
+def test_hierarchy_states_and_children(client, seeded):
+    states = client.get("/api/v1/geo/hierarchy/states")
+    assert states.status_code == 200
+    assert states.json()["level"] == "state"
+    assert states.json()["nodes"] == [
+        {"name": "Maharashtra", "level": "state", "facility_count": 2}
+    ]
+
+    districts = client.get(
+        "/api/v1/geo/hierarchy/children",
+        params={"parent": "Maharashtra", "level": "district"},
+    )
+    assert districts.status_code == 200
+    assert districts.json()["parent"] == "Maharashtra"
+    assert districts.json()["nodes"] == [
+        {"name": "Pune", "level": "district", "facility_count": 2}
+    ]
+
+    cities = client.get(
+        "/api/v1/geo/hierarchy/children",
+        params={"parent": "Pune", "level": "city"},
+    )
+    assert cities.status_code == 200
+    assert cities.json()["nodes"] == [
+        {"name": "Pune", "level": "city", "facility_count": 2}
+    ]
+
+    missing = client.get(
+        "/api/v1/geo/hierarchy/children",
+        params={"parent": "Nowhere", "level": "district"},
+    )
+    assert missing.status_code == 200
+    assert missing.json()["nodes"] == []
+
+
+def test_hierarchy_validates_parameters(client):
+    assert client.get("/api/v1/geo/hierarchy/children").status_code == 422
+    assert (
+        client.get(
+            "/api/v1/geo/hierarchy/children",
+            params={"parent": "Maharashtra", "level": "state"},
+        ).status_code
+        == 422
+    )
+
+
+def test_coverage_and_hierarchy_endpoints_never_write(client, seeded, db):
+    """Regression: public geo GETs must not sync, import or persist anything."""
+    from sqlalchemy import event
+
+    engine = db.get_bind()
+    statements: list[str] = []
+
+    def capture(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement.strip().split(None, 1)[0].upper())
+
+    event.listen(engine, "before_cursor_execute", capture)
+    try:
+        urls = [
+            "/api/v1/geo/coverage",
+            "/api/v1/geo/hierarchy/states",
+            "/api/v1/geo/hierarchy/children?parent=Maharashtra&level=district",
+            "/api/v1/geo/hierarchy/children?parent=Pune&level=city",
+        ]
+        for url in urls:
+            assert client.get(url).status_code == 200
+    finally:
+        event.remove(engine, "before_cursor_execute", capture)
+
+    assert statements
+    assert all(
+        verb in {"SELECT", "PRAGMA", "BEGIN", "SAVEPOINT", "RELEASE"}
+        for verb in statements
+    ), statements
+
+
+
 def test_environment_validation_checks_geocoding_settings():
     unsafe = settings.model_copy(
         update={

@@ -1,6 +1,30 @@
 """Shared pytest fixtures: isolated in-memory database and seeded demo data."""
 from __future__ import annotations
 
+import os
+
+# Test isolation guard: must run before app.core.config is imported. Without
+# this, TestClient startup inherits backend/.env (which may point at a deployed
+# database) and runs create_all there. Real environment variables, as set by CI,
+# still take precedence because setdefault never overwrites them.
+os.environ.setdefault("ENVIRONMENT", "development")
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault("SEED_ON_STARTUP", "false")
+os.environ.setdefault("EMAIL_PROVIDER", "none")
+# Keep the suite hermetic: a developer's backend/.env may hold production
+# values (disabled API docs, a real public URL, a strong secret) that would
+# otherwise change what these tests assert.
+os.environ.setdefault(
+    "SECRET_KEY",
+    "dev-only-change-me-2b4f1e6a9c8d7e5f3a1b0c2d4e6f8a9b",
+)
+os.environ.setdefault("ADMIN_PASSWORD", "Admin@12345")
+os.environ.setdefault("ENABLE_API_DOCS", "true")
+os.environ.setdefault("APP_PUBLIC_URL", "http://localhost:5173")
+os.environ.setdefault(
+    "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+)
+
 from datetime import date, datetime, timedelta
 
 import pytest
@@ -23,7 +47,7 @@ from app.models import (
     User,
 )
 from app.services.prediction_service import build_snapshot
-from app.services.geo_service import reset_geocoding_state
+from app.services.geo_service import reset_coverage_cache, reset_geocoding_state
 
 
 def build_session_factory():
@@ -176,10 +200,12 @@ def client(session_factory):
     app.dependency_overrides[get_db] = override_get_db
     reset_rate_limits()
     reset_geocoding_state()
+    reset_coverage_cache()
     with TestClient(app) as test_client:
         yield test_client
     reset_rate_limits()
     reset_geocoding_state()
+    reset_coverage_cache()
     app.dependency_overrides.clear()
 
 

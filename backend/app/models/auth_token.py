@@ -29,6 +29,9 @@ class AuthToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Set only after the provider accepted the message. Used for per-address
+    # cooldowns and to distinguish a real send from a generated token.
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=utcnow)
 
     user: Mapped["User"] = relationship(back_populates="auth_tokens")

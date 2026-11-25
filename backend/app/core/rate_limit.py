@@ -16,6 +16,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
+from app.core.client_ip import rate_limit_key
 from app.core.config import settings
 
 WINDOW_SECONDS = 60.0
@@ -59,16 +60,35 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         is_auth = path.startswith(f"{settings.api_v1_prefix}/auth/")
-        limit = (
-            settings.auth_rate_limit_per_minute
-            if is_auth
-            else settings.api_rate_limit_per_minute
-        )
+        is_assistant = path.startswith(f"{settings.api_v1_prefix}/assistant/")
+        is_email_verification = path in {
+            f"{settings.api_v1_prefix}/auth/verify-email/request",
+            f"{settings.api_v1_prefix}/auth/verify-email/confirm",
+        }
+        is_password_reset = path in {
+            f"{settings.api_v1_prefix}/auth/password-reset/request",
+            f"{settings.api_v1_prefix}/auth/password-reset/confirm",
+        }
+        if is_email_verification:
+            limit = settings.email_verification_rate_limit_per_minute
+            scope = f"email-verification:{path}"
+        elif is_password_reset:
+            limit = settings.password_reset_rate_limit_per_minute
+            scope = f"password-reset:{path}"
+        elif is_assistant:
+            limit = settings.assistant_rate_limit_per_minute
+            scope = "assistant"
+        else:
+            limit = (
+                settings.auth_rate_limit_per_minute
+                if is_auth
+                else settings.api_rate_limit_per_minute
+            )
+            scope = "auth" if is_auth else "api"
         if limit <= 0:
             return await call_next(request)
 
-        client = request.client.host if request.client else "unknown"
-        scope = "auth" if is_auth else "api"
+        client = rate_limit_key(request)
         allowed, remaining, retry_after = limiter.hit(f"{scope}:{client}", limit)
         if not allowed:
             return JSONResponse(

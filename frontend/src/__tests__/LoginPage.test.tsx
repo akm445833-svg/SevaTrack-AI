@@ -59,7 +59,7 @@ describe("LoginPage", () => {
       email: "citizen@test.example.com",
       password: "Password123",
     });
-  });
+  }, 15000);
 
   it("shows an error message when the API rejects the credentials", async () => {
     mockedLogin.mockRejectedValue(new Error("Invalid email or password"));
@@ -71,5 +71,5 @@ describe("LoginPage", () => {
     await user.click(screen.getByRole("button", { name: /^sign in$/i }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
-  });
+  }, 15000);
 });

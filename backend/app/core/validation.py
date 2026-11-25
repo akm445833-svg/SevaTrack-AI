@@ -6,6 +6,7 @@ same findings as warnings so local work is not blocked.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from urllib.parse import urlparse
 
 from app.core.config import Settings
 
@@ -106,6 +107,16 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
     if production and settings.database_url.startswith("sqlite"):
         report.errors.append("DATABASE_URL must point to PostgreSQL in production")
 
+    if production and settings.seed_on_startup:
+        report.errors.append(
+            "SEED_ON_STARTUP must be false in production; load demo data only with "
+            "an explicit operator command"
+        )
+    if production and not settings.require_email_verification:
+        report.errors.append(
+            "REQUIRE_EMAIL_VERIFICATION must be true in production"
+        )
+
     if settings.storage_backend not in SUPPORTED_STORAGE_BACKENDS:
         report.errors.append(
             f"STORAGE_BACKEND must be one of {sorted(SUPPORTED_STORAGE_BACKENDS)}"
@@ -135,11 +146,56 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
             problem("SMTP_PORT must be between 1 and 65535")
         if settings.smtp_use_tls and settings.smtp_use_ssl:
             problem("SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled")
+        if production and settings.smtp_configured and not settings.smtp_use_tls:
+            report.errors.append(
+                "SMTP_USE_TLS must be true in production; credentials and links "
+                "must not cross the network in clear text"
+            )
+        if settings.smtp_host.strip().lower() == "smtp.gmail.com":
+            missing_auth = [
+                name
+                for name, value in (
+                    ("SMTP_USERNAME", settings.smtp_username),
+                    ("SMTP_PASSWORD", settings.smtp_password),
+                )
+                if not value.strip()
+            ]
+            if missing_auth:
+                problem(
+                    "Gmail SMTP requires " + ", ".join(missing_auth)
+                    + " configured as secret environment variables"
+                )
+            if settings.smtp_port != 587:
+                problem(
+                    "Gmail SMTP requires SMTP_PORT=587 (STARTTLS submission); "
+                    "implicit TLS on port 465 is not supported"
+                )
+            if not settings.smtp_use_tls or settings.smtp_use_ssl:
+                problem(
+                    "Gmail SMTP requires SMTP_USE_TLS=true and SMTP_USE_SSL=false"
+                )
     else:
         report.warnings.append(
             "Email notifications are disabled (EMAIL_PROVIDER=none); email is "
             "reported as unavailable and no delivery is attempted"
         )
+    public_url = (settings.app_public_url or "").strip()
+    parsed_public = urlparse(public_url)
+    if parsed_public.scheme not in {"http", "https"} or not parsed_public.netloc:
+        problem("APP_PUBLIC_URL must be an absolute http(s) URL")
+    elif production and parsed_public.scheme != "https":
+        report.errors.append(
+            "APP_PUBLIC_URL must use HTTPS in production so verification and "
+            "reset links are not sent over plain text"
+        )
+    if settings.email_verification_cooldown_seconds < 0:
+        report.errors.append("EMAIL_VERIFICATION_COOLDOWN_SECONDS cannot be negative")
+    if settings.password_reset_cooldown_seconds < 0:
+        report.errors.append("PASSWORD_RESET_COOLDOWN_SECONDS cannot be negative")
+    if settings.password_reset_max_requests_per_hour <= 0:
+        report.errors.append("PASSWORD_RESET_MAX_REQUESTS_PER_HOUR must be positive")
+    if settings.password_reset_rate_limit_per_minute <= 0:
+        report.errors.append("PASSWORD_RESET_RATE_LIMIT_PER_MINUTE must be positive")
     if settings.notification_rate_limit_per_hour <= 0:
         report.errors.append("NOTIFICATION_RATE_LIMIT_PER_HOUR must be positive")
     if settings.notification_category_rate_limit_per_hour <= 0:
@@ -148,6 +204,18 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
         report.errors.append("NOTIFICATION_EMAIL_RATE_LIMIT_PER_HOUR must be positive")
     if settings.email_outbox_max_attempts <= 0:
         report.errors.append("EMAIL_OUTBOX_MAX_ATTEMPTS must be positive")
+    if settings.email_verification_max_requests_per_hour <= 0:
+        report.errors.append(
+            "EMAIL_VERIFICATION_MAX_REQUESTS_PER_HOUR must be positive"
+        )
+    if settings.email_verification_rate_limit_per_minute <= 0:
+        report.errors.append(
+            "EMAIL_VERIFICATION_RATE_LIMIT_PER_MINUTE must be positive"
+        )
+    if production and settings.smtp_configured and settings.smtp_use_ssl:
+        report.errors.append(
+            "Gmail SMTP must use STARTTLS; SMTP_USE_SSL is unsupported"
+        )
 
     if production and not settings.rate_limit_enabled:
         report.errors.append("RATE_LIMIT_ENABLED must remain on in production")
@@ -156,16 +224,18 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
             report.errors.append("API and auth rate limits must be positive in production")
         else:
             report.warnings.append("A non-positive rate limit disables throttling for that scope")
+    if settings.max_request_bytes <= 0:
+        problem("MAX_REQUEST_BYTES must be positive so request bodies are bounded")
 
     if production and settings.expose_auth_tokens:
         report.warnings.append(
             "EXPOSE_AUTH_TOKENS is ignored outside development; configure an email "
             "provider before relying on verification or reset links"
         )
-    if settings.require_email_verification and production and not settings.smtp_configured:
-        report.warnings.append(
-            "REQUIRE_EMAIL_VERIFICATION is on but no SMTP provider is configured; "
-            "verification tokens cannot be delivered"
+    if settings.require_email_verification and not settings.smtp_configured:
+        problem(
+            "REQUIRE_EMAIL_VERIFICATION is on but SMTP is not configured; "
+            "verification links cannot be delivered"
         )
     if settings.access_token_expire_minutes > 1440:
         report.warnings.append("ACCESS_TOKEN_EXPIRE_MINUTES is longer than 24 hours")

@@ -11,6 +11,14 @@ test("public landing page and sign-in reach the dashboard", async ({ page }) => 
 
   await loginAsAdmin(page);
   await expect(page.getByRole("heading", { name: "Administrator Console" }).first()).toBeVisible();
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: /predict which public services/i })).toBeVisible();
+  const dimensions = await page.evaluate(() => ({
+    content: document.documentElement.clientWidth,
+    scroll: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.scroll).toBeLessThanOrEqual(dimensions.content + 1);
 });
 
 test("notification center shows the inbox, preferences and watch list", async ({ page }) => {

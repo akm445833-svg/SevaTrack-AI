@@ -13,7 +13,6 @@ from app.core.constants import SYNTHETIC_SOURCE_NAME
 from app.core.security import hash_password
 from app.database.session import SessionLocal
 from app.models import (
-    Base,
     Complaint,
     Facility,
     MaintenanceRecord,
@@ -162,8 +161,6 @@ def seed_database(db: Session, reset: bool = False) -> dict:
         db.commit()
     logger.info("Inserted %s complaint records", len(comp_rows))
 
-    ensure_admin(db)
-
     predictions = 0
     try:
         logger.info("Generating prediction snapshots ...")
@@ -183,12 +180,17 @@ def seed_database(db: Session, reset: bool = False) -> dict:
 
 
 def seed_if_empty() -> dict | None:
+    if settings.environment.strip().lower() != "development":
+        logger.info(
+            "Automatic seeding is disabled outside development (environment=%s)",
+            settings.environment,
+        )
+        return None
     if not dataset_available():
         logger.info("SEED_ON_STARTUP enabled but no dataset found; skipping auto-seed")
         return None
     db = SessionLocal()
     try:
-        Base.metadata.create_all(bind=db.get_bind())
         result = seed_database(db)
         if result.get("seeded"):
             logger.info("Auto-seed complete: %s", result)

@@ -13,18 +13,25 @@ from sqlalchemy import text
 from app.api.routes import (
     admin,
     admin_complaints,
+    admin_healthcare,
     admin_notifications,
+    admin_sources,
+    admin_transport,
     admin_users,
+    assistant,
     auth,
     complaints,
     dashboard,
     data,
     facilities,
     geo,
+    healthcare,
     ml,
     notifications,
     predictions,
+    transport,
 )
+from app.core.body_limit import RequestBodyLimitMiddleware
 from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
@@ -34,11 +41,13 @@ from app.ml.model_store import ModelUnavailableError, model_store
 from app.services.auth_service import AuthError
 from app.services.complaint_service import ComplaintError
 from app.services.facility_image_service import FacilityImageError
+from app.services.healthcare_service import HealthcareError
 from app.services.import_service import ImportRequestError
 from app.services.model_registry_service import RegistryError
 from app.services.notification_service import NotificationError
 from app.services.prediction_service import PredictionError
 from app.services.seed import seed_if_empty
+from app.services.transport_service import TransportError
 
 logger = logging.getLogger(__name__)
 
@@ -107,11 +116,17 @@ app = FastAPI(
 )
 
 app.add_middleware(RateLimitMiddleware)
+app.add_middleware(RequestBodyLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
-    # Local dev servers may pick any port when 5173 is occupied.
-    allow_origin_regex=r"^http://(localhost|127\.0\.0\.1)(:\d+)?$",
+    # Local dev servers may pick any port when 5173 is occupied. This regex is
+    # development-only: production must list the exact deployed origin(s).
+    allow_origin_regex=(
+        None
+        if settings.is_production
+        else r"^http://(localhost|127\.0\.0\.1)(:\d+)?$"
+    ),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -119,12 +134,18 @@ app.add_middleware(
 
 api_prefix = settings.api_v1_prefix
 app.include_router(auth.router, prefix=api_prefix)
+app.include_router(assistant.router, prefix=api_prefix)
 app.include_router(facilities.router, prefix=api_prefix)
+app.include_router(healthcare.router, prefix=api_prefix)
+app.include_router(transport.router, prefix=api_prefix)
 app.include_router(geo.router, prefix=api_prefix)
 app.include_router(predictions.router, prefix=api_prefix)
 app.include_router(dashboard.router, prefix=api_prefix)
 app.include_router(complaints.router, prefix=api_prefix)
 app.include_router(admin.router, prefix=api_prefix)
+app.include_router(admin_sources.router, prefix=api_prefix)
+app.include_router(admin_healthcare.router, prefix=api_prefix)
+app.include_router(admin_transport.router, prefix=api_prefix)
 app.include_router(admin_complaints.router, prefix=api_prefix)
 app.include_router(admin_notifications.router, prefix=api_prefix)
 app.include_router(admin_users.router, prefix=api_prefix)
@@ -164,6 +185,16 @@ async def complaint_error_handler(request: Request, exc: ComplaintError) -> JSON
 
 @app.exception_handler(FacilityImageError)
 async def facility_image_error_handler(request: Request, exc: FacilityImageError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(HealthcareError)
+async def healthcare_error_handler(request: Request, exc: HealthcareError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+@app.exception_handler(TransportError)
+async def transport_error_handler(request: Request, exc: TransportError) -> JSONResponse:
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
 

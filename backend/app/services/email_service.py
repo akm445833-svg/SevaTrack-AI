@@ -9,6 +9,7 @@ import logging
 from email.message import EmailMessage
 from email.utils import formataddr
 import smtplib
+from urllib.parse import quote
 
 from app.core.config import settings
 
@@ -44,6 +45,40 @@ def provider_status() -> dict:
 
 def is_configured() -> bool:
     return settings.smtp_configured
+
+
+def send_verification_email(*, to: str, token: str) -> None:
+    verification_url = (
+        f"{settings.app_public_url.rstrip('/')}/verify-email"
+        f"?token={quote(token, safe='')}"
+    )
+    send_email(
+        to=to,
+        subject=f"[{settings.app_name}] Verify your email address",
+        body=(
+            "Verify your SevaTrack AI email address using this link:\n\n"
+            f"{verification_url}\n\n"
+            f"This link expires in {settings.email_verification_expire_hours} hours "
+            "and can be used once. If you did not create this account, ignore this email."
+        ),
+    )
+
+
+def send_password_reset_email(*, to: str, token: str) -> None:
+    reset_url = (
+        f"{settings.app_public_url.rstrip('/')}/reset-password"
+        f"?token={quote(token, safe='')}"
+    )
+    send_email(
+        to=to,
+        subject=f"[{settings.app_name}] Reset your password",
+        body=(
+            "Reset your SevaTrack AI password using this link:\n\n"
+            f"{reset_url}\n\n"
+            f"This link expires in {settings.password_reset_expire_minutes} minutes "
+            "and can be used once. If you did not request a reset, ignore this email."
+        ),
+    )
 
 
 def send_email(*, to: str, subject: str, body: str) -> None:

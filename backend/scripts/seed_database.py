@@ -34,9 +34,15 @@ def main() -> None:
     parser.add_argument("--reset", action="store_true", help="Delete existing facility data first")
     args = parser.parse_args()
 
-    # Refuse before any database write: seeding creates the bootstrap admin, so an
-    # unsafe production configuration must never reach ensure_admin().
-    report = validate_environment(get_settings())
+    # This CLI is for local/demo databases; production data is loaded only
+    # through an explicitly reviewed import workflow.
+    settings = get_settings()
+    if settings.is_production:
+        raise SystemExit(
+            "Refusing to seed a production database. Use the reviewed import "
+            "workflow for approved production data changes."
+        )
+    report = validate_environment(settings)
     if report.errors:
         raise SystemExit(
             "Refusing to seed: unsafe configuration:\n- " + "\n- ".join(report.errors)

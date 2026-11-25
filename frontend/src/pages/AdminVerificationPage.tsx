@@ -30,6 +30,7 @@ import {
   VERIFICATION_LABELS,
 } from "@/components/Provenance";
 import { formatDateTime, formatNumber } from "@/utils/format";
+import { safeExternalUrl } from "@/utils/url";
 
 const REVIEW_ORIGINS: { value: DataOrigin; label: string }[] = [
   { value: "official", label: ORIGIN_LABELS.official },
@@ -119,6 +120,7 @@ export function AdminVerificationPage() {
 
   const items = queue.data?.items ?? [];
   const selected = detail.data;
+  const selectedSourceUrl = safeExternalUrl(selected?.source_url);
   const isSynthetic = selected?.data_origin === "synthetic_demo";
 
   return (
@@ -351,9 +353,9 @@ export function AdminVerificationPage() {
                         Source URL
                       </dt>
                       <dd className="mt-0.5 text-sm text-slate-800">
-                        {selected.source_url ? (
+                        {selectedSourceUrl ? (
                           <a
-                            href={selected.source_url}
+                            href={selectedSourceUrl}
                             target="_blank"
                             rel="noreferrer"
                             className="inline-flex items-center gap-1 break-all font-semibold text-brand-700 hover:underline"

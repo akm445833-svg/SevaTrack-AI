@@ -1,9 +1,44 @@
 """Facility bulk-import preview and result schemas."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
+
+
+class ImportRunRead(BaseModel):
+    id: int
+    data_source_id: int | None = None
+    source_name: str | None = None
+    kind: str
+    status: str
+    filename: str | None = None
+    total_rows: int = 0
+    accepted: int = 0
+    duplicates: int = 0
+    rejected: int = 0
+    message: str | None = None
+    issues: list[dict] = Field(default_factory=list)
+    created_by_id: int | None = None
+    created_by_name: str | None = None
+    started_at: datetime
+    finished_at: datetime | None = None
+    created_at: datetime
+
+
+class ImportHistorySummary(BaseModel):
+    total: int
+    by_status: dict[str, int] = Field(default_factory=dict)
+    failures: int = 0
+    partial: int = 0
+    last_run_at: datetime | None = None
+    last_run_status: str | None = None
+
+
+class ImportHistoryResponse(BaseModel):
+    summary: ImportHistorySummary
+    items: list[ImportRunRead] = Field(default_factory=list)
 
 
 class FacilityImportValues(BaseModel):
@@ -12,6 +47,8 @@ class FacilityImportValues(BaseModel):
     state: str
     district: str
     city: str
+    locality: str | None = None
+    postal_code: str | None = None
     address: str
     latitude: float
     longitude: float

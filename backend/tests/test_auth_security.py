@@ -3,10 +3,14 @@ from __future__ import annotations
 
 import jwt
 import pytest
+from datetime import timedelta
 
 from app.core.config import settings
-from app.core.security import create_access_token
+from app.core.security import create_access_token, hash_token
+from app.services import email_service
 from app.core.validation import validate_environment
+from app.models import AuthToken
+from app.utils.dates import utcnow
 from tests.conftest import auth_header
 
 STRONG = "StrongPass123"
@@ -180,6 +184,136 @@ def test_email_verification_requirement_blocks_login(client, monkeypatch):
     )
     assert login(client, "gated@example.com", STRONG).status_code == 200
 
+
+def test_required_verification_withholds_session_until_confirmation(client, monkeypatch):
+    monkeypatch.setattr(settings, "require_email_verification", True)
+    response = register(client, "pending@example.com")
+    assert response.status_code == 201
+    body = response.json()
+    assert body["access_token"] is None
+    assert body["refresh_token"] is None
+    assert body["user"]["email_verified"] is False
+    assert login(client, "pending@example.com", STRONG).status_code == 403
+
+    confirmed = client.post(
+        "/api/v1/auth/verify-email/confirm",
+        json={"token": body["email_verification_token"]},
+    )
+    assert confirmed.status_code == 200
+    assert login(client, "pending@example.com", STRONG).status_code == 200
+
+
+def test_configured_smtp_delivers_verification_without_returning_token(
+    client, monkeypatch
+):
+    monkeypatch.setattr(settings, "require_email_verification", True)
+    monkeypatch.setattr(settings, "email_provider", "smtp")
+    monkeypatch.setattr(settings, "smtp_host", "smtp.gmail.com")
+    monkeypatch.setattr(settings, "smtp_from_email", "noreply@example.com")
+    monkeypatch.setattr(settings, "smtp_username", "noreply@example.com")
+    monkeypatch.setattr(settings, "smtp_password", "test-app-password")
+    deliveries = []
+    monkeypatch.setattr(
+        email_service,
+        "send_verification_email",
+        lambda **kwargs: deliveries.append(kwargs),
+    )
+
+    response = register(client, "mailed@example.com")
+    assert response.status_code == 201
+    assert response.json()["access_token"] is None
+    assert response.json()["email_verification_token"] is None
+    assert len(deliveries) == 1
+    assert deliveries[0]["to"] == "mailed@example.com"
+    assert deliveries[0]["token"].startswith("st_")
+
+    resent = client.post(
+        "/api/v1/auth/verify-email/request",
+        json={"email": "mailed@example.com"},
+    )
+    assert resent.status_code == 200
+    assert resent.json()["token"] is None
+    assert resent.json()["email_sent"] is False
+    assert resent.json()["email_retry_after_seconds"] > 0
+    assert len(deliveries) == 1
+
+    # A successful send starts a per-address cooldown; once it elapses the
+    # request path works again.
+    monkeypatch.setattr(settings, "email_verification_cooldown_seconds", 0)
+    retried = client.post(
+        "/api/v1/auth/verify-email/request",
+        json={"email": "mailed@example.com"},
+    )
+    assert retried.status_code == 200
+    assert retried.json()["email_sent"] is True
+    assert len(deliveries) == 2
+
+
+def test_verification_resend_and_attempt_limits(client, monkeypatch):
+    monkeypatch.setattr(settings, "require_email_verification", True)
+    monkeypatch.setattr(settings, "email_verification_max_requests_per_hour", 2)
+    body = register(client, "limited-verification@example.com").json()
+
+    first_resend = client.post(
+        "/api/v1/auth/verify-email/request",
+        json={"email": "limited-verification@example.com"},
+    )
+    assert first_resend.status_code == 200
+    assert first_resend.json()["token"]
+    limited_resend = client.post(
+        "/api/v1/auth/verify-email/request",
+        json={"email": "limited-verification@example.com"},
+    )
+    assert limited_resend.status_code == 200
+    assert limited_resend.json()["token"] is None
+
+    monkeypatch.setattr(settings, "email_verification_rate_limit_per_minute", 2)
+    for _ in range(2):
+        response = client.post(
+            "/api/v1/auth/verify-email/confirm",
+            json={"token": "not-a-valid-token"},
+        )
+        assert response.status_code == 400
+    blocked = client.post(
+        "/api/v1/auth/verify-email/confirm",
+        json={"token": "not-a-valid-token"},
+    )
+    assert blocked.status_code == 429
+    assert body["user"]["email_verified"] is False
+
+
+def test_verification_expiry_and_invalid_tokens_have_distinct_messages(
+    client, session_factory
+):
+    invalid = client.post(
+        "/api/v1/auth/verify-email/confirm",
+        json={"token": "not-a-valid-token"},
+    )
+    assert invalid.status_code == 400
+    assert "invalid" in invalid.json()["detail"].lower()
+
+    body = register(client, "expired-verification@example.com").json()
+    db = session_factory()
+    try:
+        auth_token = (
+            db.query(AuthToken)
+            .filter(
+                AuthToken.token_hash
+                == hash_token(body["email_verification_token"])
+            )
+            .one()
+        )
+        auth_token.expires_at = utcnow() - timedelta(seconds=1)
+        db.commit()
+    finally:
+        db.close()
+
+    expired = client.post(
+        "/api/v1/auth/verify-email/confirm",
+        json={"token": body["email_verification_token"]},
+    )
+    assert expired.status_code == 400
+    assert "expired" in expired.json()["detail"].lower()
 
 def test_change_password_validates_and_reissues_session(client):
     body = register(client, "change@example.com").json()

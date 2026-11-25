@@ -59,7 +59,19 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def init_db() -> None:
-    """Create tables if they do not exist (development convenience)."""
+    """Create tables if they do not exist (development convenience only).
+
+    Deployed environments apply schema changes exclusively through Alembic. This
+    guard prevents an application startup (including test clients pointed at a
+    real environment) from silently creating tables outside development.
+    """
+    if settings.environment.strip().lower() != "development":
+        logger.info(
+            "Schema changes are managed by Alembic (environment=%s); create_all skipped",
+            settings.environment,
+        )
+        return
+
     # Import models so metadata is populated.
     import app.models  # noqa: F401
 

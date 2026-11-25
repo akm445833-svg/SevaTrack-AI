@@ -130,10 +130,10 @@ describe("AdminPage operations and email panels", () => {
     renderPage();
 
     expect(await screen.findByText("Operations overview")).toBeInTheDocument();
-    expect(screen.getByText("Pending complaints")).toBeInTheDocument();
-    expect(screen.getByText("Verified facilities")).toBeInTheDocument();
-    expect(screen.getByText("Recent data (7 days)")).toBeInTheDocument();
-    expect(screen.getByText(/not a live status monitor/i)).toBeInTheDocument();
+    expect(await screen.findByText("Pending complaints")).toBeInTheDocument();
+    expect(await screen.findByText("Verified facilities")).toBeInTheDocument();
+    expect(await screen.findByText("Recent data (7 days)")).toBeInTheDocument();
+    expect(await screen.findByText(/not a live status monitor/i)).toBeInTheDocument();
 
     expect(await screen.findByText("Email delivery")).toBeInTheDocument();
     expect(screen.getByText("No provider")).toBeInTheDocument();

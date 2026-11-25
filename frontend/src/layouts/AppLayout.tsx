@@ -5,11 +5,15 @@ import {
   BarChart3,
   BadgeCheck,
   Bell,
+  Bot,
+  Bus,
   ClipboardList,
   Database,
+  HeartPulse,
   LayoutDashboard,
   LogOut,
   Map,
+  MapPin,
   Menu,
   MessageSquare,
   Search,
@@ -24,8 +28,13 @@ import { ProvenanceBadge } from "@/components/Provenance";
 
 const NAV_ITEMS = [
   { label: "Citizen Dashboard", to: "/dashboard", icon: LayoutDashboard },
+  { label: "Unified Search", to: "/search", icon: Search },
+  { label: "Smart Assistant", to: "/assistant", icon: Bot },
   { label: "Facility Explorer", to: "/facilities", icon: Search },
+  { label: "Healthcare", to: "/healthcare", icon: HeartPulse },
+  { label: "Transport", to: "/transport", icon: Bus },
   { label: "India Map", to: "/map", icon: Map },
+  { label: "Coverage", to: "/coverage", icon: MapPin },
   { label: "AI Analytics", to: "/analytics", icon: BarChart3 },
   { label: "My Reports", to: "/complaints", icon: ClipboardList },
   { label: "Notifications", to: "/notifications", icon: Bell },
@@ -37,6 +46,9 @@ const ADMIN_ITEMS = [
   { label: "Verification Queue", to: "/admin/verify", icon: BadgeCheck },
   { label: "Users & Audit", to: "/admin/users", icon: UsersRound },
   { label: "Bulk Import", to: "/admin/import", icon: Upload },
+  { label: "Data Sources", to: "/admin/sources", icon: Database },
+  { label: "Healthcare Admin", to: "/admin/healthcare", icon: HeartPulse },
+  { label: "Transport Admin", to: "/admin/transport", icon: Bus },
 ];
 
 function sideClass({ isActive }: { isActive: boolean }) {
@@ -47,9 +59,14 @@ function sideClass({ isActive }: { isActive: boolean }) {
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Citizen Dashboard",
+  "/search": "Unified Search",
+  "/assistant": "Smart Citizen Assistant",
   "/facilities": "Facility Explorer",
+  "/healthcare": "Healthcare Directory",
+  "/transport": "Transport Schedules",
   "/analytics": "AI Analytics",
   "/map": "India Facility Map",
+  "/coverage": "Data Coverage",
   "/complaints": "My Reports",
   "/complaints/new": "Report an Issue",
   "/notifications": "Notification Center",
@@ -58,6 +75,9 @@ const PAGE_TITLES: Record<string, string> = {
   "/admin/verify": "Facility Verification Queue",
   "/admin/users": "Users & Access Control",
   "/admin/import": "Bulk Data Import",
+  "/admin/sources": "Data Sources & Provenance",
+  "/admin/healthcare": "Healthcare Administration",
+  "/admin/transport": "Transport Administration",
 };
 
 export function AppLayout() {
@@ -65,6 +85,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [quickSearch, setQuickSearch] = useState("");
 
   useEffect(() => {
     setOpen(false);
@@ -193,6 +214,29 @@ export function AppLayout() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <form
+              className="hidden lg:block"
+              onSubmit={(event) => {
+                event.preventDefault();
+                const term = quickSearch.trim();
+                if (term.length >= 2) {
+                  navigate(`/search?q=${encodeURIComponent(term)}`);
+                  setQuickSearch("");
+                }
+              }}
+            >
+              <label htmlFor="layout-quick-search" className="sr-only">
+                Search facilities, doctors and transport
+              </label>
+              <input
+                id="layout-quick-search"
+                type="search"
+                className="input w-56 py-1.5 text-sm"
+                placeholder="Search services…"
+                value={quickSearch}
+                onChange={(event) => setQuickSearch(event.target.value)}
+              />
+            </form>
             <NotificationsMenu />
             {isAdmin ? (
               <Link to="/admin" className="btn-secondary hidden sm:inline-flex">

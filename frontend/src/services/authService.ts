@@ -13,6 +13,9 @@ export interface RegisterPayload {
 }
 
 export function storeSession(session: TokenResponse): User {
+  if (!session.access_token) {
+    throw new Error("The authentication response did not include an active session.");
+  }
   localStorage.setItem(TOKEN_KEY, session.access_token);
   if (session.refresh_token) {
     localStorage.setItem(REFRESH_KEY, session.refresh_token);

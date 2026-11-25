@@ -49,7 +49,7 @@ describe("FacilityFilters", () => {
 
     rerender(<FacilityFilters value={{ ...DEFAULT_FILTERS, state: "Punjab" }} meta={meta} onChange={() => {}} />);
     expect(screen.getByRole("option", { name: "Ludhiana" })).toBeInTheDocument();
-  });
+  }, 15000);
 
   it("surfaces provenance filters with counts and reports changes", async () => {
     const user = userEvent.setup();

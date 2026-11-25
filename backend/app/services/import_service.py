@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ REQUIRED_FIELDS = [
     "longitude",
 ]
 MAX_URL_LENGTH = 500
+PIN_PATTERN = re.compile(r"^[1-9][0-9]{5}$")
 
 
 class ImportRequestError(Exception):
@@ -243,6 +245,17 @@ def _validate_row(
     if address_error:
         errors.append(address_error)
 
+    locality, locality_error = _clean_optional(raw.get("locality"), 120, "locality")
+    if locality_error:
+        errors.append(locality_error)
+    postal_code, postal_error = _clean_optional(raw.get("postal_code"), 12, "postal_code")
+    if postal_error:
+        errors.append(postal_error)
+    if postal_code and not PIN_PATTERN.match(postal_code):
+        errors.append(
+            "postal_code must be a 6-digit Indian PIN supplied by the source"
+        )
+
     operating_hours, hours_error = _clean_optional(
         raw.get("operating_hours"), 80, "operating_hours"
     )
@@ -304,6 +317,8 @@ def _validate_row(
             "state": state,
             "district": district,
             "city": city,
+            "locality": locality,
+            "postal_code": postal_code,
             "address": address or "",
             "latitude": latitude,
             "longitude": longitude,
@@ -520,6 +535,8 @@ def commit_facilities(
             state=values["state"],
             district=values["district"],
             city=values["city"],
+            locality=values.get("locality"),
+            postal_code=values.get("postal_code"),
             address=values["address"],
             latitude=values["latitude"],
             longitude=values["longitude"],

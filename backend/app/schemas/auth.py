@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from app.core.security import password_policy_errors
+
+EmailDeliveryStatus = Literal["sent", "unavailable", "failed", "not_requested"]
 
 
 def _validate_password(value: str) -> str:
@@ -48,13 +51,19 @@ class UserRead(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    access_token: str
+    # Absent when registration succeeds but the email must be verified first.
+    access_token: str | None = None
     refresh_token: str | None = None
     token_type: str = "bearer"
     expires_in: int | None = None
     user: UserRead
     # Development only: returned because no email provider is configured yet.
     email_verification_token: str | None = None
+    # Truthful delivery state. False means no provider accepted the message.
+    verification_email_sent: bool = False
+    email_delivery: EmailDeliveryStatus = "not_requested"
+    email_message: str | None = None
+    email_retry_after_seconds: int | None = None
 
 
 class RefreshRequest(BaseModel):
@@ -69,6 +78,11 @@ class MessageResponse(BaseModel):
     message: str
     # Development only, when a one-time token would otherwise be emailed.
     token: str | None = None
+    # Truthful delivery state; never set to True without a provider accepting it.
+    email_sent: bool = False
+    email_delivery: EmailDeliveryStatus = "not_requested"
+    email_message: str | None = None
+    email_retry_after_seconds: int | None = None
 
 
 class EmailRequest(BaseModel):
@@ -77,7 +91,6 @@ class EmailRequest(BaseModel):
 
 class TokenConfirm(BaseModel):
     token: str = Field(min_length=8, max_length=256)
-
 
 class PasswordResetConfirm(BaseModel):
     token: str = Field(min_length=8, max_length=256)

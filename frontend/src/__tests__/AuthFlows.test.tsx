@@ -18,7 +18,7 @@ vi.mock("@/services/authService", () => ({
   confirmEmailVerification: vi.fn(),
 }));
 
-function renderAt(path: string) {
+function renderAt(path: string, element: JSX.Element) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
@@ -27,7 +27,7 @@ function renderAt(path: string) {
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/login" element={<div>Login destination</div>} />
         <Route path="/dashboard" element={<div>Dashboard destination</div>} />
-        <Route path="*" element={<div>Not found</div>} />
+        <Route path="*" element={element} />
       </Routes>
     </MemoryRouter>,
   );
@@ -44,21 +44,63 @@ describe("password reset UI", () => {
       message: "If an account exists for that address, a password reset link has been generated.",
       token: "st_reset_token",
     });
-    renderAt("/forgot-password");
+    renderAt("/forgot-password", <ForgotPasswordPage />);
 
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "citizen@example.com" },
     });
     fireEvent.click(screen.getByRole("button", { name: /send reset link/i }));
 
-    expect(await screen.findByText(/generated/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no mail provider is configured/i)).toBeInTheDocument();
     const link = screen.getByRole("link", { name: /continue to reset/i });
     expect(link).toHaveAttribute("href", "/reset-password?token=st_reset_token");
     expect(requestPasswordReset).toHaveBeenCalledWith("citizen@example.com");
   });
 
+  it("reports unavailable delivery instead of claiming an email was sent", async () => {
+    vi.mocked(requestPasswordReset).mockResolvedValue({
+      message: "If an account exists for that address, a password reset link has been generated.",
+      token: null,
+      email_sent: false,
+      email_delivery: "unavailable",
+      email_message: "Email delivery is not configured on this server, so no password reset message was sent.",
+    });
+    renderAt("/forgot-password", <ForgotPasswordPage />);
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "citizen@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send reset link/i }));
+
+    expect(
+      await screen.findByText(/no password reset message was sent/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/check your inbox/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /send reset link/i })).toBeEnabled();
+  });
+
+  it("shows a cooldown and keeps the retry path available", async () => {
+    vi.mocked(requestPasswordReset).mockResolvedValue({
+      message: "If an account exists for that address, a password reset link has been generated.",
+      token: null,
+      email_sent: false,
+      email_delivery: "unavailable",
+      email_message: "A password reset email was sent recently. Please wait before requesting another one.",
+      email_retry_after_seconds: 120,
+    });
+    renderAt("/forgot-password", <ForgotPasswordPage />);
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "citizen@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /send reset link/i }));
+
+    expect(await screen.findByText(/wait before requesting another one/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /try again in/i })).toBeDisabled();
+  });
+
   it("requires a token before showing the reset form", () => {
-    renderAt("/reset-password");
+    renderAt("/reset-password", <ResetPasswordPage />);
     expect(screen.getByText("Reset link missing")).toBeInTheDocument();
   });
 
@@ -66,7 +108,7 @@ describe("password reset UI", () => {
     vi.mocked(confirmPasswordReset).mockResolvedValue({
       message: "Password updated. Sign in with your new password.",
     });
-    renderAt("/reset-password?token=st_reset_token");
+    renderAt("/reset-password?token=st_reset_token", <ResetPasswordPage />);
 
     fireEvent.change(screen.getByLabelText("New password"), {
       target: { value: "BrandNewPass123" },
@@ -81,7 +123,7 @@ describe("password reset UI", () => {
   });
 
   it("blocks weak passwords before calling the API", () => {
-    renderAt("/reset-password?token=st_reset_token");
+    renderAt("/reset-password?token=st_reset_token", <ResetPasswordPage />);
 
     fireEvent.change(screen.getByLabelText("New password"), {
       target: { value: "weakpass" },
@@ -104,7 +146,7 @@ describe("email verification UI", () => {
 
   it("confirms the token once and reports success", async () => {
     vi.mocked(confirmEmailVerification).mockResolvedValue({ message: "Email address verified" });
-    renderAt("/verify-email?token=st_verify_token");
+    renderAt("/verify-email?token=st_verify_token", <VerifyEmailPage />);
 
     expect(await screen.findByText("Email verified")).toBeInTheDocument();
     expect(confirmEmailVerification).toHaveBeenCalledTimes(1);
@@ -116,17 +158,57 @@ describe("email verification UI", () => {
       message: "If that address belongs to an unverified account, a verification link has been generated.",
       token: "st_new_token",
     });
-    renderAt("/verify-email");
+    renderAt("/verify-email", <VerifyEmailPage />);
 
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "citizen@example.com" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /send verification link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /resend verification link/i }));
 
     await waitFor(() =>
       expect(requestEmailVerification).toHaveBeenCalledWith("citizen@example.com"),
     );
     const link = await screen.findByRole("link", { name: /verify now/i });
     expect(link).toHaveAttribute("href", "/verify-email?token=st_new_token");
+  });
+
+  it("reports a failed send and offers a retry", async () => {
+    vi.mocked(requestEmailVerification).mockResolvedValue({
+      message: "If that address belongs to an unverified account, a verification link has been generated.",
+      token: null,
+      email_sent: false,
+      email_delivery: "failed",
+      email_message: "The verification email could not be sent. You can retry in a moment.",
+    });
+    renderAt("/verify-email", <VerifyEmailPage />);
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "citizen@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /resend verification link/i }));
+
+    expect(await screen.findByText(/could not be sent/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /resend verification link/i })).toBeEnabled();
+  });
+
+  it("does not claim delivery when the provider accepted the message", async () => {
+    vi.mocked(requestEmailVerification).mockResolvedValue({
+      message: "If that address belongs to an unverified account, a verification link has been generated.",
+      token: null,
+      email_sent: true,
+      email_delivery: "sent",
+      email_message: "Verification email sent.",
+    });
+    renderAt("/verify-email", <VerifyEmailPage />);
+
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "citizen@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /resend verification link/i }));
+
+    expect(await screen.findByText("Verification email sent.")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /resend verification link/i }),
+    ).not.toBeInTheDocument();
   });
 });
