@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from dataclasses import dataclass
 import math
 import uuid
 
@@ -35,6 +36,67 @@ class AuthError(Exception):
         self.status_code = status_code
         self.detail = detail
         self.headers = headers
+
+
+@dataclass
+class TokenIssueResult:
+    """Outcome of a one-time email token request.
+
+    ``token`` is present only when a new token was issued. ``retry_after`` is set
+    when a per-address cooldown blocked the request; it is never set for an
+    unknown address, so callers cannot use it to enumerate accounts.
+    """
+
+    token: str | None = None
+    retry_after_seconds: int | None = None
+
+
+def _cooldown_remaining(
+    db: Session, user: User, purpose: str, cooldown_seconds: int
+) -> int:
+    if cooldown_seconds <= 0:
+        return 0
+    latest = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.user_id == user.id,
+            AuthToken.purpose == purpose,
+            AuthToken.delivered_at.isnot(None),
+        )
+        .order_by(AuthToken.delivered_at.desc())
+        .first()
+    )
+    if latest is None or latest.delivered_at is None:
+        return 0
+    elapsed = (utcnow() - latest.delivered_at).total_seconds()
+    return max(0, math.ceil(cooldown_seconds - elapsed))
+
+
+def record_delivery(db: Session, *, email: str, purpose: str) -> bool:
+    """Mark the newest unused token for an address as accepted by the provider.
+
+    Called only after a successful send. Returns False when there is no matching
+    token, so callers can report the truth instead of assuming success.
+    """
+    user = db.query(User).filter(User.email == email.strip().lower()).first()
+    if user is None:
+        return False
+    row = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.user_id == user.id,
+            AuthToken.purpose == purpose,
+            AuthToken.used_at.is_(None),
+        )
+        .order_by(AuthToken.created_at.desc())
+        .first()
+    )
+    if row is None:
+        return False
+    row.delivered_at = utcnow()
+    db.commit()
+    return True
+
 
 
 def serialize_user(user: User) -> dict:
@@ -100,7 +162,7 @@ def register_user(
     password: str,
     ip_address: str | None = None,
     user_agent: str | None = None,
-) -> tuple[User, str, str, str | None]:
+) -> tuple[User, str | None, str | None, str | None]:
     errors = password_policy_errors(password)
     if errors:
         raise AuthError(422, "; ".join(errors))
@@ -124,9 +186,12 @@ def register_user(
         ip_address=ip_address,
     )
     verification_plain, _ = _issue_one_time_token(db, user, "email_verification")
-    access, refresh = issue_session(
-        db, user, ip_address=ip_address, user_agent=user_agent
-    )
+    if settings.require_email_verification:
+        access, refresh = None, None
+    else:
+        access, refresh = issue_session(
+            db, user, ip_address=ip_address, user_agent=user_agent
+        )
     db.commit()
     db.refresh(user)
     return user, access, refresh, verification_plain
@@ -312,6 +377,8 @@ def refresh_session(
         raise AuthError(401, "The account no longer exists")
     if user.disabled_at is not None:
         raise AuthError(403, "This account has been disabled by an administrator")
+    if settings.require_email_verification and user.email_verified_at is None:
+        raise AuthError(403, "Verify your email address before continuing")
     if user.locked_until and user.locked_until > now:
         raise AuthError(429, "Account is temporarily locked, please try again later")
 
@@ -392,11 +459,28 @@ def _issue_one_time_token(
 
 def request_email_verification(
     db: Session, *, email: str, ip_address: str | None = None
-) -> str | None:
+) -> TokenIssueResult:
     user = db.query(User).filter(User.email == email.strip().lower()).first()
     if user is None or user.email_verified_at is not None:
         # Do not reveal whether the address exists.
-        return None
+        return TokenIssueResult()
+    cooldown = _cooldown_remaining(
+        db, user, "email_verification", settings.email_verification_cooldown_seconds
+    )
+    if cooldown:
+        return TokenIssueResult(retry_after_seconds=cooldown)
+    request_count = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.user_id == user.id,
+            AuthToken.purpose == "email_verification",
+            AuthToken.created_at
+            >= utcnow() - timedelta(hours=1),
+        )
+        .count()
+    )
+    if request_count >= settings.email_verification_max_requests_per_hour:
+        return TokenIssueResult()
     plain, _ = _issue_one_time_token(db, user, "email_verification")
     audit_service.record(
         db,
@@ -407,7 +491,7 @@ def request_email_verification(
         ip_address=ip_address,
     )
     db.commit()
-    return plain
+    return TokenIssueResult(token=plain)
 
 
 def confirm_email_verification(
@@ -422,8 +506,10 @@ def confirm_email_verification(
         )
         .first()
     )
-    if row is None or row.used_at is not None or row.expires_at <= now:
-        raise AuthError(400, "This verification link is invalid or has expired")
+    if row is None or row.used_at is not None:
+        raise AuthError(400, "This verification link is invalid or has already been used")
+    if row.expires_at <= now:
+        raise AuthError(400, "This verification link has expired")
     user = db.get(User, row.user_id)
     if user is None:
         raise AuthError(400, "This verification link is invalid or has expired")
@@ -445,10 +531,26 @@ def confirm_email_verification(
 
 def request_password_reset(
     db: Session, *, email: str, ip_address: str | None = None
-) -> str | None:
+) -> TokenIssueResult:
     user = db.query(User).filter(User.email == email.strip().lower()).first()
     if user is None or user.disabled_at is not None:
-        return None
+        return TokenIssueResult()
+    cooldown = _cooldown_remaining(
+        db, user, "password_reset", settings.password_reset_cooldown_seconds
+    )
+    if cooldown:
+        return TokenIssueResult(retry_after_seconds=cooldown)
+    request_count = (
+        db.query(AuthToken)
+        .filter(
+            AuthToken.user_id == user.id,
+            AuthToken.purpose == "password_reset",
+            AuthToken.created_at >= utcnow() - timedelta(hours=1),
+        )
+        .count()
+    )
+    if request_count >= settings.password_reset_max_requests_per_hour:
+        return TokenIssueResult()
     plain, _ = _issue_one_time_token(db, user, "password_reset")
     audit_service.record(
         db,
@@ -459,7 +561,7 @@ def request_password_reset(
         ip_address=ip_address,
     )
     db.commit()
-    return plain
+    return TokenIssueResult(token=plain)
 
 
 def confirm_password_reset(
@@ -694,11 +796,13 @@ def list_audit_logs(
 
 
 def expose_token(plain: str | None) -> str | None:
-    """Only development responses include one-time tokens (no mail provider yet)."""
+    """Only development responses include tokens that are not being emailed."""
     return plain if settings.dev_auth_tokens_enabled else None
 
 
-def session_payload(user: User, access: str, refresh: str) -> dict:
+def session_payload(
+    user: User, access: str | None, refresh: str | None
+) -> dict:
     return {
         "access_token": access,
         "refresh_token": refresh,

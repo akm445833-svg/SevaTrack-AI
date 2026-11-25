@@ -167,7 +167,7 @@ def test_attachment_size_and_count_limits(
         seeded["facility"].id,
         files=[("large.png", PNG_BYTES, "image/png")],
     )
-    assert oversized.status_code == 422
+    assert oversized.status_code == 413
     assert "limit" in oversized.json()["detail"]
 
     monkeypatch.setattr(settings, "complaint_attachment_max_bytes", 5 * 1024 * 1024)

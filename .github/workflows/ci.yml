@@ -41,6 +41,57 @@ jobs:
       - name: Run backend test suite
         run: python -m pytest
 
+  postgres-migrations:
+    name: PostgreSQL migration rehearsal
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sevatrack
+          POSTGRES_PASSWORD: sevatrack
+          POSTGRES_DB: sevatrack_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sevatrack -d sevatrack_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      ENVIRONMENT: development
+      SECRET_KEY: ci-only-secret-key-not-used-in-production-0123456789
+      ADMIN_PASSWORD: ci-admin-password-not-for-production
+      DATABASE_URL: postgresql://sevatrack:sevatrack@localhost:5432/sevatrack_ci
+      SEED_ON_STARTUP: "false"
+      EMAIL_PROVIDER: none
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Apply every migration to a fresh PostgreSQL database
+        run: python -m alembic upgrade head
+
+      - name: Verify a single migration head
+        run: |
+          current="$(python -m alembic current)"
+          echo "$current"
+          heads="$(python -m alembic heads)"
+          echo "$heads"
+          test "$(echo "$heads" | grep -c '(head)')" -eq 1
+          echo "$current" | grep -q '(head)'
+
   frontend:
     name: Frontend tests and production build
     runs-on: ubuntu-latest

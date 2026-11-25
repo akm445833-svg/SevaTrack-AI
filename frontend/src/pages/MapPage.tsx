@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   Crosshair,
+  Eye,
   Filter,
   LocateFixed,
   Map as MapIcon,
@@ -19,6 +20,7 @@ import {
 import { searchPlaces } from "@/services/geoService";
 import { extractErrorMessage } from "@/services/api";
 import { IndiaMap, type MapFocus, type MapUserLocation } from "@/components/IndiaMap";
+import { StreetViewPanel } from "@/components/StreetViewPanel";
 import { ErrorState, InlineNotice, Spinner } from "@/components/Feedback";
 import { RiskBadge } from "@/components/Badge";
 import { ORIGIN_LABELS } from "@/components/Provenance";
@@ -61,6 +63,8 @@ export function MapPage() {
   const [placeState, setPlaceState] = useState<PlaceState>("idle");
   const [placeError, setPlaceError] = useState("");
   const [placeLabel, setPlaceLabel] = useState("");
+  const [selectedPlace, setSelectedPlace] = useState<PlaceSearchResult | null>(null);
+  const [streetViewOpen, setStreetViewOpen] = useState(false);
 
   const nearby = useFetch(
     () =>
@@ -162,6 +166,9 @@ export function MapPage() {
 
   function selectFacility(facility: Facility, zoom = 11) {
     setSelectedId(facility.id);
+    setSelectedPlace(null);
+    setStreetViewOpen(false);
+    setPlaceLabel("");
     setFocus({
       latitude: facility.latitude,
       longitude: facility.longitude,
@@ -172,6 +179,9 @@ export function MapPage() {
 
   function handleMapSelect(facility: Facility) {
     setSelectedId(facility.id);
+    setSelectedPlace(null);
+    setStreetViewOpen(false);
+    setPlaceLabel("");
     const element = document.getElementById(`map-facility-${facility.id}`);
     if (element && typeof element.scrollIntoView === "function") {
       element.scrollIntoView({ block: "nearest" });
@@ -179,6 +189,9 @@ export function MapPage() {
   }
 
   function selectPlace(place: PlaceSearchResult) {
+    setSelectedId(null);
+    setSelectedPlace(place);
+    setStreetViewOpen(false);
     setPlaceResults([]);
     setPlaceState("idle");
     setPlaceError("");
@@ -586,6 +599,47 @@ export function MapPage() {
                   Open details →
                 </Link>
               </div>
+            </div>
+          ) : null}
+
+          {selected || selectedPlace ? (
+            <div className="card-pad space-y-3" aria-label="Street View location">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">Google Street View</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  {selected
+                    ? `${selected.facility_name}, ${selected.city}`
+                    : selectedPlace?.display_name}
+                </p>
+              </div>
+              {!streetViewOpen ? (
+                <button
+                  type="button"
+                  className="btn-secondary w-full justify-center"
+                  onClick={() => setStreetViewOpen(true)}
+                >
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  Open Street View
+                </button>
+              ) : null}
+              {streetViewOpen && selected ? (
+                <StreetViewPanel
+                  key={`facility-${selected.id}`}
+                  latitude={selected.latitude}
+                  longitude={selected.longitude}
+                  label={`${selected.facility_name}, ${selected.city}`}
+                  onClose={() => setStreetViewOpen(false)}
+                />
+              ) : null}
+              {streetViewOpen && selectedPlace ? (
+                <StreetViewPanel
+                  key={`place-${selectedPlace.latitude}-${selectedPlace.longitude}`}
+                  latitude={selectedPlace.latitude}
+                  longitude={selectedPlace.longitude}
+                  label={selectedPlace.display_name}
+                  onClose={() => setStreetViewOpen(false)}
+                />
+              ) : null}
             </div>
           ) : null}
 

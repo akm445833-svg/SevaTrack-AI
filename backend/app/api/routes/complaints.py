@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.api.file_responses import inline_file_response
+from app.api.uploads import read_upload_limited
+from app.core.config import settings
 from app.database.session import get_db
 from app.models import User
 from app.schemas.complaints import (
@@ -44,7 +46,9 @@ async def submit_complaint(
             IncomingAttachment(
                 filename=upload.filename,
                 content_type=upload.content_type or "",
-                data=await upload.read(),
+                data=await read_upload_limited(
+                    upload, max_bytes=settings.complaint_attachment_max_bytes
+                ),
             )
         )
     detail = complaint_service.create_complaint(

@@ -36,7 +36,15 @@ class Settings(BaseSettings):
     login_lockout_minutes: int = 15
     require_email_verification: bool = False
     email_verification_expire_hours: int = 24
+    email_verification_max_requests_per_hour: int = 5
+    email_verification_rate_limit_per_minute: int = 6
+    # Per-address cooldown between successfully delivered messages. A failed
+    # delivery does not start the cooldown, so the user can retry immediately.
+    email_verification_cooldown_seconds: int = 300
     password_reset_expire_minutes: int = 30
+    password_reset_max_requests_per_hour: int = 5
+    password_reset_rate_limit_per_minute: int = 4
+    password_reset_cooldown_seconds: int = 300
     # Development convenience: return one-time verification/reset tokens in the
     # API response because no email provider is configured yet. Never enabled
     # outside development, regardless of this flag.
@@ -45,6 +53,11 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     api_rate_limit_per_minute: int = 600
     auth_rate_limit_per_minute: int = 120
+    assistant_rate_limit_per_minute: int = 20
+    # Hard cap on a single request body. Streamed uploads are additionally
+    # capped by their own limits; this rejects obviously oversized bodies even
+    # when the endpoint limit is larger (for example a 25 MB GTFS archive).
+    max_request_bytes: int = 64 * 1024 * 1024
     # Only enable behind a proxy you control (Render/Vercel) so X-Forwarded-For
     # cannot be spoofed by direct clients.
     trust_proxy_headers: bool = False
@@ -60,6 +73,34 @@ class Settings(BaseSettings):
     geocoding_min_interval_seconds: float = 1.0
     geocoding_rate_limit_per_minute: int = 20
     geocoding_country_codes: str = "in"
+
+    # OpenStreetMap Overpass import (Phase A). Previews are always explicit;
+    # nothing is written until an administrator confirms a commit.
+    osm_overpass_url: str = "https://overpass-api.de/api/interpreter"
+    osm_user_agent: str = "SevaTrackAI/1.0 (academic demonstration project; OSM import)"
+    osm_timeout_seconds: float = 25.0
+    osm_max_preview_rows: int = 500
+    # Resumable tiled imports. Each request processes a bounded number of tiles
+    # within a wall-clock budget, persists progress to disk, and never accepts a
+    # nationwide extract. Dense tiles are subdivided instead of being abandoned.
+    osm_checkpoint_dir: str = str(BACKEND_DIR / "import_checkpoints")
+    osm_tile_default_degrees: float = 0.10
+    osm_tile_min_degrees: float = 0.01
+    osm_tile_max_degrees: float = 0.50
+    osm_tile_max_area_square_degrees: float = 4.0
+    osm_tile_max_total: int = 400
+    osm_tile_max_per_request: int = 20
+    osm_tile_request_budget_seconds: float = 20.0
+    osm_tile_max_attempts: int = 3
+
+    # Transport live feeds. These are adapters, not simulated data: when a URL
+    # or credential is absent the API reports live tracking as unavailable and
+    # the UI shows published schedules only.
+    gtfs_realtime_url: str = ""
+    gtfs_realtime_api_key: str = ""
+    railway_live_api_url: str = ""
+    railway_live_api_key: str = ""
+    transport_live_max_age_minutes: int = 30
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 

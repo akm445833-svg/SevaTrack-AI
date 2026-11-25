@@ -25,3 +25,18 @@ test("mobile layout uses a drawer and keeps the notification center usable", asy
   );
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+test.describe("320px layout", () => {
+  test.use({ viewport: { width: 320, height: 720 } });
+
+  test("coverage page stays within a 320px viewport", async ({ page }) => {
+    await page.goto("/coverage");
+    await expect(page.getByRole("heading", { name: "Data coverage" })).toBeVisible();
+    await expect(page.getByLabel("City coverage")).toBeVisible();
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+});

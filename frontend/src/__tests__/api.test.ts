@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AxiosError, AxiosHeaders, type AxiosResponse } from "axios";
-import { API_BASE_URL, extractErrorMessage } from "@/services/api";
+import { API_BASE_URL, extractErrorMessage, normalizeApiBaseUrl } from "@/services/api";
 
 function axiosErrorWithResponse(status: number, detail: unknown): AxiosError {
   const response = {
@@ -12,6 +12,19 @@ function axiosErrorWithResponse(status: number, detail: unknown): AxiosError {
   } as AxiosResponse;
   return new AxiosError("Request failed", "ERR_BAD_RESPONSE", undefined, undefined, response);
 }
+
+describe("normalizeApiBaseUrl", () => {
+  it("accepts an origin or an origin that already includes the API prefix", () => {
+    expect(normalizeApiBaseUrl("https://api.example.com")).toBe("https://api.example.com");
+    expect(normalizeApiBaseUrl("https://api.example.com/api/v1/")).toBe(
+      "https://api.example.com",
+    );
+  });
+
+  it("falls back to the local API for a blank value", () => {
+    expect(normalizeApiBaseUrl("  ")).toBe("http://127.0.0.1:8000");
+  });
+});
 
 describe("extractErrorMessage", () => {
   it("returns the FastAPI detail string for error responses", () => {

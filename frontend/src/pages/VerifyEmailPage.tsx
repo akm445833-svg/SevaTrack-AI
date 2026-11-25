@@ -5,19 +5,39 @@ import { InlineNotice, Spinner } from "@/components/Feedback";
 import { extractErrorMessage } from "@/services/api";
 import { confirmEmailVerification, requestEmailVerification } from "@/services/authService";
 
-type VerificationState = "idle" | "checking" | "success" | "error";
+type VerificationState = "idle" | "pending" | "checking" | "success" | "invalid" | "expired";
+
+interface RequestResult {
+  sent: boolean;
+  delivery: string;
+  message: string | null;
+}
 
 export function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get("token") ?? "";
-  const [state, setState] = useState<VerificationState>(token ? "checking" : "idle");
+  const pendingSignup = searchParams.get("pending") === "1";
+  const initialDelivery = searchParams.get("delivery") ?? "not_requested";
+  const initialSent = searchParams.get("sent") === "1";
+  const [state, setState] = useState<VerificationState>(
+    token ? "checking" : pendingSignup ? "pending" : "idle",
+  );
   const [stateMessage, setStateMessage] = useState<string | null>(null);
-  const [email, setEmail] = useState("");
-  const [requestMessage, setRequestMessage] = useState<string | null>(null);
+  const [email, setEmail] = useState(searchParams.get("email") ?? "");
+  const [requestResult, setRequestResult] = useState<RequestResult | null>(null);
   const [devToken, setDevToken] = useState<string | null>(null);
   const [requestError, setRequestError] = useState<string | null>(null);
+  const [retryAfter, setRetryAfter] = useState(
+    Number(searchParams.get("retry") ?? 0) || 0,
+  );
   const [submitting, setSubmitting] = useState(false);
   const startedRef = useRef(false);
+
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const timer = window.setTimeout(() => setRetryAfter((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfter]);
 
   useEffect(() => {
     if (!token || startedRef.current) return;
@@ -28,27 +48,47 @@ export function VerifyEmailPage() {
         setStateMessage(response.message);
       })
       .catch((error: unknown) => {
-        setState("error");
-        setStateMessage(extractErrorMessage(error));
+        const message = extractErrorMessage(error);
+        const expired = message.toLowerCase().includes("expired");
+        setState(expired ? "expired" : "invalid");
+        setStateMessage(message);
       });
   }, [token]);
 
   const handleRequest = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setRequestError(null);
-    setRequestMessage(null);
+    setRequestResult(null);
     setDevToken(null);
     setSubmitting(true);
     try {
       const response = await requestEmailVerification(email.trim());
-      setRequestMessage(response.message);
+      setRequestResult({
+        sent: response.email_sent ?? false,
+        delivery: response.email_delivery ?? "not_requested",
+        message: response.email_message ?? null,
+      });
       setDevToken(response.token ?? null);
+      setRetryAfter(response.email_retry_after_seconds ?? 0);
     } catch (error) {
       setRequestError(extractErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const pendingMessage = (() => {
+    if (initialSent) {
+      return `We sent a verification link to ${email || "your email address"}. Check your inbox and spam folder.`;
+    }
+    if (initialDelivery === "failed") {
+      return "The verification email could not be sent. You can request a new link below.";
+    }
+    if (initialDelivery === "unavailable") {
+      return "Email delivery is not configured on this server, so no message was sent. Contact the administrator.";
+    }
+    return "No verification email was sent. Request a new link below.";
+  })();
 
   return (
     <div className="container-page grid min-h-[calc(100vh-4rem)] items-center py-12">
@@ -78,20 +118,29 @@ export function VerifyEmailPage() {
             <h2 className="text-center text-base font-bold text-slate-900">Email verified</h2>
             <p className="text-center text-sm text-slate-600">{stateMessage}</p>
             <div className="text-center">
-              <Link to="/dashboard" className="btn-primary">
-                Continue to dashboard
+              <Link to="/login" className="btn-primary">
+                Sign in
               </Link>
             </div>
           </div>
         ) : null}
 
-        {state === "error" ? (
+        {state === "pending" ? (
+          <div className="mt-6 space-y-3" role="status">
+            <h2 className="text-center text-base font-bold text-slate-900">
+              {initialSent ? "Check your inbox" : "Verification needed"}
+            </h2>
+            <p className="text-center text-sm text-slate-600">{pendingMessage}</p>
+          </div>
+        ) : null}
+
+        {state === "invalid" || state === "expired" ? (
           <div className="mt-6 space-y-4">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-red-50 text-red-600">
               <XCircle className="h-6 w-6" aria-hidden="true" />
             </span>
             <h2 className="text-center text-base font-bold text-slate-900">
-              Verification failed
+              {state === "expired" ? "Verification link expired" : "Verification link invalid"}
             </h2>
             <p className="text-center text-sm text-slate-600">{stateMessage}</p>
             <p className="text-center text-sm text-slate-600">
@@ -102,8 +151,15 @@ export function VerifyEmailPage() {
 
         {state !== "checking" && state !== "success" ? (
           <div className="mt-6">
-            {requestMessage ? (
-              <InlineNotice tone="success">{requestMessage}</InlineNotice>
+            {requestResult?.sent ? (
+              <InlineNotice tone="success">
+                {requestResult.message ?? "Verification email sent."}
+              </InlineNotice>
+            ) : null}
+            {requestResult && !requestResult.sent ? (
+              <InlineNotice tone="warning">
+                {requestResult.message ?? "No verification email was sent."}
+              </InlineNotice>
             ) : null}
             {requestError ? (
               <div
@@ -112,6 +168,11 @@ export function VerifyEmailPage() {
               >
                 {requestError}
               </div>
+            ) : null}
+            {retryAfter > 0 ? (
+              <p className="mt-3 text-xs text-slate-500" role="status">
+                You can request another email in {retryAfter} second{retryAfter === 1 ? "" : "s"}.
+              </p>
             ) : null}
             {devToken ? (
               <div className="mt-4">
@@ -127,7 +188,7 @@ export function VerifyEmailPage() {
                 </InlineNotice>
               </div>
             ) : null}
-            {!requestMessage ? (
+            {!devToken && !requestResult?.sent ? (
               <form className="mt-4 space-y-4" onSubmit={handleRequest} noValidate>
                 <div>
                   <label htmlFor="verify-email" className="label">
@@ -151,8 +212,16 @@ export function VerifyEmailPage() {
                     />
                   </div>
                 </div>
-                <button type="submit" className="btn-secondary w-full py-2.5" disabled={submitting}>
-                  {submitting ? "Generating link…" : "Send verification link"}
+                <button
+                  type="submit"
+                  className="btn-secondary w-full py-2.5"
+                  disabled={submitting || retryAfter > 0}
+                >
+                  {submitting
+                    ? "Sending link…"
+                    : retryAfter > 0
+                      ? `Try again in ${retryAfter}s`
+                      : "Resend verification link"}
                 </button>
               </form>
             ) : null}

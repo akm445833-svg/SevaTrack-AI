@@ -43,6 +43,7 @@ import { ScoreGauge } from "@/charts/ScoreGauge";
 import { OperationalChart } from "@/charts/OperationalChart";
 import { IndiaMap } from "@/components/IndiaMap";
 import { useAuth } from "@/context/AuthContext";
+import { safeExternalUrl } from "@/utils/url";
 import {
   availabilityTone,
   failureTone,
@@ -147,6 +148,7 @@ export function FacilityDetail() {
 
   const facility = detail.data;
   const prediction = facility.latest_prediction;
+  const sourceUrl = safeExternalUrl(facility.source_url);
 
   const runPrediction = async (kind: PredictionKind) => {
     setRunning(kind);
@@ -243,7 +245,8 @@ export function FacilityDetail() {
               <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{facility.facility_name}</h1>
               <p className="mt-2 flex items-start gap-1.5 text-sm text-brand-100">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                {facility.address || `${facility.city}, ${facility.district}, ${facility.state}`}
+                {facility.address ||
+                  `${facility.locality ? `${facility.locality}, ` : ""}${facility.city}, ${facility.district}, ${facility.state}`}
               </p>
             </div>
             <div className="flex flex-col items-end gap-2">
@@ -277,6 +280,18 @@ export function FacilityDetail() {
                 {facility.latitude.toFixed(4)}, {facility.longitude.toFixed(4)}
               </p>
             </div>
+            {facility.locality ? (
+              <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+                <p className="text-[11px] uppercase tracking-wide text-brand-200">Locality</p>
+                <p className="mt-0.5 font-semibold">{facility.locality}</p>
+              </div>
+            ) : null}
+            {facility.postal_code ? (
+              <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
+                <p className="text-[11px] uppercase tracking-wide text-brand-200">PIN code</p>
+                <p className="mt-0.5 font-semibold">{facility.postal_code}</p>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -374,9 +389,9 @@ export function FacilityDetail() {
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Source</dt>
               <dd className="mt-1 text-sm text-slate-800">
                 {facility.source_name ?? "Not recorded"}
-                {facility.source_url ? (
+                {sourceUrl ? (
                   <a
-                    href={facility.source_url}
+                    href={sourceUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="ml-2 inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"

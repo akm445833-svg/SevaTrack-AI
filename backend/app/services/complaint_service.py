@@ -343,10 +343,13 @@ def list_citizen_complaints(
     page_size: int = 10,
     status: str | None = None,
     sort: str = "updated",
+    reference_id: str | None = None,
 ) -> tuple[list[dict], int, int]:
     filters = [CitizenComplaint.citizen_id == citizen_id]
     if status:
         filters.append(CitizenComplaint.status == status)
+    if reference_id:
+        filters.append(CitizenComplaint.reference_id == reference_id)
     total = db.query(func.count(CitizenComplaint.id)).filter(*filters).scalar() or 0
 
     assigned = aliased(User)
@@ -826,5 +829,3 @@ def delete_attachment(
         _attachment_storage().delete(stored)
     except StorageError:  # pragma: no cover - orphan cleanup handles leftovers
         pass
-
-

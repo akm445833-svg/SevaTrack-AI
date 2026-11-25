@@ -1,27 +1,43 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, KeyRound, Mail } from "lucide-react";
 import { InlineNotice } from "@/components/Feedback";
 import { extractErrorMessage } from "@/services/api";
 import { requestPasswordReset } from "@/services/authService";
 
+interface RequestResult {
+  sent: boolean;
+  message: string | null;
+}
+
 export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [result, setResult] = useState<RequestResult | null>(null);
   const [devToken, setDevToken] = useState<string | null>(null);
+  const [retryAfter, setRetryAfter] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const timer = window.setTimeout(() => setRetryAfter((value) => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [retryAfter]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    setMessage(null);
+    setResult(null);
     setDevToken(null);
     setSubmitting(true);
     try {
       const response = await requestPasswordReset(email.trim());
-      setMessage(response.message);
+      setResult({
+        sent: response.email_sent ?? false,
+        message: response.email_message ?? null,
+      });
       setDevToken(response.token ?? null);
+      setRetryAfter(response.email_retry_after_seconds ?? 0);
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -51,9 +67,22 @@ export function ForgotPasswordPage() {
           </div>
         ) : null}
 
-        {message ? (
+        {result ? (
           <div className="mt-5 space-y-4">
-            <InlineNotice tone="success">{message}</InlineNotice>
+            {result.sent ? (
+              <InlineNotice tone="success">
+                Check your inbox for the reset link, then return to this site.
+              </InlineNotice>
+            ) : (
+              <InlineNotice tone="warning">
+                {result.message ?? "No password reset email was sent."}
+              </InlineNotice>
+            )}
+            {retryAfter > 0 ? (
+              <p className="text-xs text-slate-500" role="status">
+                You can request another email in {retryAfter} second{retryAfter === 1 ? "" : "s"}.
+              </p>
+            ) : null}
             {devToken ? (
               <InlineNotice tone="warning">
                 <p className="font-semibold">Demo environment: no mail provider is configured.</p>
@@ -67,13 +96,11 @@ export function ForgotPasswordPage() {
                   Continue to reset
                 </Link>
               </InlineNotice>
-            ) : (
-              <p className="text-sm text-slate-600">
-                Check your inbox for the reset link, then return to this site.
-              </p>
-            )}
+            ) : null}
           </div>
-        ) : (
+        ) : null}
+
+        {!devToken && !result?.sent ? (
           <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
             <div>
               <label htmlFor="forgot-email" className="label">
@@ -97,12 +124,22 @@ export function ForgotPasswordPage() {
                 />
               </div>
             </div>
-            <button type="submit" className="btn-primary w-full py-3" disabled={submitting}>
-              {submitting ? "Generating link…" : "Send reset link"}
-              {!submitting ? <ArrowRight className="h-4 w-4" aria-hidden="true" /> : null}
+            <button
+              type="submit"
+              className="btn-primary w-full py-3"
+              disabled={submitting || retryAfter > 0}
+            >
+              {submitting
+                ? "Sending reset link…"
+                : retryAfter > 0
+                  ? `Try again in ${retryAfter}s`
+                  : "Send reset link"}
+              {!submitting && retryAfter <= 0 ? (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              ) : null}
             </button>
           </form>
-        )}
+        ) : null}
 
         <p className="mt-5 text-center text-sm text-slate-600">
           Remembered it?{" "}

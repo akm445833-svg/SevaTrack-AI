@@ -12,18 +12,28 @@ export interface User {
   failed_login_attempts?: number;
 }
 
+export type EmailDeliveryStatus = "sent" | "unavailable" | "failed" | "not_requested";
+
 export interface TokenResponse {
-  access_token: string;
+  access_token: string | null;
   refresh_token?: string | null;
   token_type: string;
   expires_in?: number | null;
   user: User;
   email_verification_token?: string | null;
+  verification_email_sent?: boolean;
+  email_delivery?: EmailDeliveryStatus;
+  email_message?: string | null;
+  email_retry_after_seconds?: number | null;
 }
 
 export interface MessageResponse {
   message: string;
   token?: string | null;
+  email_sent?: boolean;
+  email_delivery?: EmailDeliveryStatus;
+  email_message?: string | null;
+  email_retry_after_seconds?: number | null;
 }
 
 export interface UserListResponse {
@@ -67,8 +77,78 @@ export interface PredictionSummary {
   model_version: string | null;
 }
 
-export type DataOrigin = "official" | "admin" | "citizen_report" | "synthetic_demo" | "other";
+export type DataOrigin =
+  | "official"
+  | "open_data"
+  | "authorized_feed"
+  | "admin"
+  | "citizen_report"
+  | "synthetic_demo"
+  | "other";
 export type VerificationStatus = "unverified" | "verified" | "rejected";
+
+export type AssistantLanguage = "auto" | "en" | "hi";
+export type AssistantState =
+  | "answered"
+  | "needs_location"
+  | "needs_auth"
+  | "needs_reference"
+  | "needs_entity"
+  | "no_results"
+  | "unsupported";
+export type AssistantCardType =
+  | "facility"
+  | "prediction"
+  | "hospital"
+  | "doctor"
+  | "route"
+  | "stop"
+  | "station"
+  | "train"
+  | "complaint";
+
+export interface AssistantLocation {
+  latitude: number;
+  longitude: number;
+  label?: string | null;
+  radius_km?: number;
+}
+
+export interface AssistantQuery {
+  message: string;
+  language?: AssistantLanguage;
+  location?: AssistantLocation | null;
+}
+
+export interface AssistantFact {
+  label: string;
+  value: string;
+}
+
+export interface AssistantCard {
+  type: AssistantCardType;
+  id: string;
+  title: string;
+  subtitle?: string | null;
+  href: string;
+  facts: AssistantFact[];
+  source_name?: string | null;
+  source_url?: string | null;
+  data_origin?: DataOrigin | null;
+  verification_status?: VerificationStatus | null;
+  distance_km?: number | null;
+  disclaimer?: string | null;
+}
+
+export interface AssistantResponse {
+  state: AssistantState;
+  language: "en" | "hi";
+  intent: string;
+  answer: string;
+  cards: AssistantCard[];
+  suggestions: string[];
+  disclaimer?: string | null;
+}
 
 export interface VerificationEvent {
   id: number;
@@ -88,6 +168,8 @@ export interface Facility {
   state: string;
   district: string;
   city: string;
+  locality?: string | null;
+  postal_code?: string | null;
   address: string;
   latitude: number;
   longitude: number;
@@ -132,7 +214,35 @@ export interface FacilityImage {
   caption: string | null;
   uploaded_by_id: number | null;
   uploaded_by_name: string | null;
+  provenance_type?: string | null;
+  source_url?: string | null;
+  provider?: string | null;
+  license_name?: string | null;
+  license_url?: string | null;
+  attribution?: string | null;
+  sha256?: string | null;
+  rights_confirmed_by?: number | null;
+  rights_confirmed_by_name?: string | null;
+  rights_confirmed_at?: string | null;
+  approval_status?: string;
+  verified_facility_match?: boolean;
+  reviewed_by_id?: number | null;
+  reviewed_by_name?: string | null;
+  reviewed_at?: string | null;
+  review_note?: string | null;
+  facility_name?: string | null;
   created_at: string;
+}
+
+export interface FacilityImageReviewPayload {
+  decision: "approved" | "rejected";
+  verified_facility_match: boolean;
+  note?: string | null;
+}
+
+export interface MissingPhotoCount {
+  facilities_without_photo: number;
+  message: string;
 }
 
 export interface FacilityFiltersMeta {
@@ -681,6 +791,46 @@ export interface PlaceSearchResponse {
   cached: boolean;
 }
 
+export interface GeoCoverageCity {
+  state: string;
+  district: string;
+  city: string;
+  facility_count: number;
+  locality_count: number;
+  postal_code_count: number;
+  verified_count: number;
+  unverified_count: number;
+}
+
+export interface GeoCoverageResponse {
+  total_facilities: number;
+  total_states: number;
+  total_districts: number;
+  total_cities: number;
+  with_locality: number;
+  with_postal_code: number;
+  cities: GeoCoverageCity[];
+  generated_at: string;
+  cached: boolean;
+  note: string;
+}
+
+export type GeoHierarchyLevel = "state" | "district" | "city";
+
+export interface GeoHierarchyNode {
+  name: string;
+  level: GeoHierarchyLevel;
+  facility_count: number;
+}
+
+export interface GeoHierarchyResponse {
+  level: GeoHierarchyLevel;
+  parent: string | null;
+  nodes: GeoHierarchyNode[];
+  generated_at: string;
+  cached: boolean;
+}
+
 export interface DatasetSummary {
   dataset_version: string | null;
   sha256: string | null;
@@ -885,4 +1035,627 @@ export interface OperationsSummary {
     staleness_days: number;
   };
   disclaimer: string;
+}
+
+export interface GlobalSearchItem {
+  kind: string;
+  id: number;
+  title: string;
+  subtitle: string | null;
+  city: string | null;
+  state: string | null;
+  data_origin?: DataOrigin | null;
+  verification_status?: VerificationStatus | null;
+  service_domain: string | null;
+  match_reason: string;
+  href: string;
+}
+
+export interface GlobalSearchGroup {
+  kind: string;
+  label: string;
+  items: GlobalSearchItem[];
+}
+
+export interface GlobalSearchResponse {
+  query: string;
+  total: number;
+  groups: GlobalSearchGroup[];
+}
+
+export type DataSourceType =
+  | "openstreetmap"
+  | "gtfs"
+  | "open_government"
+  | "authorized_api"
+  | "manual_entry"
+  | "citizen_reports";
+
+export interface DataSourcePayload {
+  name: string;
+  kind: "open_data" | "authorized_feed";
+  provider: string;
+  source_type: DataSourceType | null;
+  homepage_url: string | null;
+  api_endpoint: string | null;
+  terms_url: string | null;
+  terms_notes: string | null;
+  license_name: string | null;
+  license_url: string | null;
+  attribution: string | null;
+  is_authorized: boolean;
+  authorization_notes: string | null;
+}
+
+export interface DataSource extends DataSourcePayload {
+  id: number;
+  last_sync_at: string | null;
+  last_sync_status: string | null;
+  last_sync_message: string | null;
+  last_sync_count: number | null;
+  created_by_id: number | null;
+  created_by_name: string | null;
+  updated_by_id: number | null;
+  updated_by_name: string | null;
+  facility_count: number;
+  transport_count: number;
+  record_count: number;
+  city_coverage: string[];
+  category_counts: Record<string, number>;
+  verified_count: number;
+  unverified_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DataSourceDeleteResult {
+  message: string;
+  data_source_id: number;
+  detached_facilities: number;
+}
+
+export interface ImportRun {
+  id: number;
+  data_source_id: number | null;
+  source_name: string | null;
+  kind: string;
+  status: "succeeded" | "partial" | "failed";
+  filename: string | null;
+  total_rows: number;
+  accepted: number;
+  duplicates: number;
+  rejected: number;
+  message: string | null;
+  issues: {
+    row_number?: number;
+    status?: string;
+    errors?: string[];
+    duplicate_of?: number | null;
+    [key: string]: unknown;
+  }[];
+  created_by_id: number | null;
+  created_by_name: string | null;
+  started_at: string;
+  finished_at: string | null;
+  created_at: string;
+}
+
+export interface ImportHistory {
+  summary: {
+    total: number;
+    by_status: Record<string, number>;
+    failures: number;
+    partial: number;
+    last_run_at: string | null;
+    last_run_status: string | null;
+  };
+  items: ImportRun[];
+}
+
+export type OsmInclude =
+  | "hospital"
+  | "clinic"
+  | "bus_stop"
+  | "railway_station"
+  | "bus_stop_highway"
+  | "school"
+  | "college"
+  | "university"
+  | "public_toilet"
+  | "drinking_water"
+  | "parking"
+  | "shelter"
+  | "community_centre"
+  | "government_office"
+  | "police"
+  | "fire_station"
+  | "metro_station"
+  | "bus_route"
+  | "metro_route";
+
+export interface OsmBbox {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
+export interface OsmImportRequest {
+  bbox: OsmBbox;
+  include: OsmInclude[];
+  city?: string | null;
+  district?: string | null;
+  state?: string | null;
+}
+
+export interface OsmImportRow {
+  external_id: string;
+  status: "valid" | "duplicate" | "error";
+  errors: string[];
+  duplicate_of: number | null;
+  duplicate_of_name: string | null;
+  values: FacilityImportValues | null;
+}
+
+export interface OsmImportSummary {
+  total: number;
+  accepted: number;
+  rejected: number;
+  duplicates: number;
+}
+
+export interface OsmImportPreview {
+  source_id: number;
+  source_name: string;
+  query: string;
+  fetched_at: string;
+  license_name: string | null;
+  license_url: string | null;
+  attribution: string | null;
+  summary: OsmImportSummary;
+  rows: OsmImportRow[];
+}
+
+export interface OsmImportResult {
+  source_id: number;
+  source_name: string;
+  data_origin: DataOrigin;
+  summary: OsmImportSummary;
+  created_ids: number[];
+  created_transport_records: number;
+  created_hospital_profiles: number;
+  rows: OsmImportRow[];
+}
+
+export interface Specialization {
+  id: number;
+  name: string;
+  description: string | null;
+  doctor_count: number;
+}
+
+export interface HospitalDepartment {
+  id: number;
+  name: string;
+  description: string | null;
+  source_url: string | null;
+}
+
+export interface OPDSchedule {
+  id: number;
+  doctor_id: number;
+  doctor_name: string | null;
+  hospital_id: number;
+  day_of_week: number;
+  day_name: string;
+  start_time: string;
+  end_time: string;
+  room: string | null;
+  notes: string | null;
+  effective_from: string | null;
+  source_url: string | null;
+  last_verified_at: string | null;
+}
+
+export interface DoctorAffiliation {
+  id: number;
+  hospital_id: number;
+  hospital_name: string | null;
+  doctor_name: string | null;
+  facility_id: number | null;
+  city: string | null;
+  state: string | null;
+  department_id: number | null;
+  department_name: string | null;
+  role: string | null;
+  is_primary: boolean;
+  verified: boolean;
+  source_url: string | null;
+}
+
+export interface Doctor {
+  id: number;
+  full_name: string;
+  specialization_id: number | null;
+  specialization: string | null;
+  registration_number: string | null;
+  registration_council: string | null;
+  qualifications: string | null;
+  experience_years: number | null;
+  bio: string | null;
+  languages: string | null;
+  contact_phone: string | null;
+  contact_email: string | null;
+  source_url: string | null;
+  data_source_id: number | null;
+  data_source_name: string | null;
+  external_id: string | null;
+  data_origin: DataOrigin;
+  verification_status: VerificationStatus;
+  last_verified_at: string | null;
+  affiliations: DoctorAffiliation[];
+  opd_schedules: OPDSchedule[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Hospital {
+  id: number;
+  facility_id: number;
+  facility_name: string;
+  facility_type: string;
+  state: string;
+  district: string;
+  city: string;
+  address: string;
+  latitude: number;
+  longitude: number;
+  operating_hours: string;
+  contact_phone: string | null;
+  contact_email: string | null;
+  contact_website: string | null;
+  hospital_type: string;
+  description: string | null;
+  beds_total: number | null;
+  beds_available: number | null;
+  beds_reported_at: string | null;
+  emergency_services: boolean | null;
+  blood_bank: boolean | null;
+  accreditation: string | null;
+  source_url: string | null;
+  data_source_id: number | null;
+  data_source_name: string | null;
+  verification_status: VerificationStatus;
+  data_origin: DataOrigin;
+  last_verified_at: string | null;
+  departments: HospitalDepartment[];
+  doctors: DoctorAffiliation[];
+  opd_schedules: OPDSchedule[];
+  doctor_count: number;
+  distance_km: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface HospitalListResponse {
+  items: Hospital[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface DoctorListResponse {
+  items: Doctor[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface HealthcareMeta {
+  specializations: Specialization[];
+  hospital_types: string[];
+  opd_disclaimer: string;
+  live_availability_message: string;
+  total_hospitals: number;
+  total_doctors: number;
+  verified_doctors: number;
+}
+
+export interface HospitalProfilePayload {
+  facility_id: number;
+  hospital_type?: string;
+  description?: string | null;
+  beds_total?: number | null;
+  beds_available?: number | null;
+  emergency_services?: boolean | null;
+  blood_bank?: boolean | null;
+  accreditation?: string | null;
+  source_url?: string | null;
+  data_source_id?: number | null;
+  external_id?: string | null;
+}
+
+export interface DoctorPayload {
+  full_name: string;
+  specialization_id?: number | null;
+  registration_number?: string | null;
+  registration_council?: string | null;
+  qualifications?: string | null;
+  experience_years?: number | null;
+  bio?: string | null;
+  languages?: string | null;
+  contact_phone?: string | null;
+  contact_email?: string | null;
+  source_url?: string | null;
+  data_source_id?: number | null;
+  external_id?: string | null;
+}
+
+export interface DoctorAffiliationPayload {
+  hospital_id: number;
+  department_id?: number | null;
+  role?: string | null;
+  is_primary?: boolean;
+  verified?: boolean;
+  source_url?: string | null;
+}
+
+export interface OPDSchedulePayload {
+  doctor_id: number;
+  hospital_id: number;
+  day_of_week: number;
+  start_time: string;
+  end_time: string;
+  room?: string | null;
+  notes?: string | null;
+  effective_from?: string | null;
+  source_url?: string | null;
+}
+
+export interface DoctorImportPreview {
+  filename: string;
+  summary: Record<string, number>;
+  issues: { row_number: number; status: string; errors: string[]; values: Record<string, unknown> | null; duplicate_of: number | null }[];
+}
+
+export interface DoctorImportResult {
+  filename: string;
+  summary: Record<string, number>;
+  created_ids: number[];
+  issues: { row_number: number; status: string; errors: string[]; values?: Record<string, unknown> | null; duplicate_of?: number | null }[];
+}
+
+export interface LiveStatus {
+  available: boolean;
+  message: string;
+  source: string | null;
+  last_observed_at: string | null;
+}
+
+export interface TransportMeta {
+  modes: string[];
+  schedule_disclaimer: string;
+  live: LiveStatus;
+  railway_live: LiveStatus;
+  bus_routes: number;
+  bus_stops: number;
+  metro_stations: number;
+  trains: number;
+  railway_stations: number;
+  data_sources: string[];
+}
+
+export interface BusStop {
+  id: number;
+  facility_id: number | null;
+  name: string;
+  code: string | null;
+  latitude: number;
+  longitude: number;
+  city: string;
+  mode: "bus" | "metro";
+  description: string | null;
+  source_url: string | null;
+  data_source_id: number | null;
+  data_source_name: string | null;
+  external_id: string | null;
+  verification_status: VerificationStatus;
+  last_synced_at: string | null;
+  distance_km: number | null;
+}
+
+export interface RouteStop {
+  stop_id: number;
+  stop_name: string;
+  stop_code: string | null;
+  latitude: number;
+  longitude: number;
+  direction: string;
+  stop_sequence: number;
+  distance_km: number | null;
+}
+
+export interface ServiceCalendar {
+  id: number;
+  service_id: string;
+  monday: boolean;
+  tuesday: boolean;
+  wednesday: boolean;
+  thursday: boolean;
+  friday: boolean;
+  saturday: boolean;
+  sunday: boolean;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+export interface StopTime {
+  stop_id: number;
+  stop_name: string;
+  stop_sequence: number;
+  arrival_time: string | null;
+  departure_time: string | null;
+  pickup_type: string | null;
+  drop_off_type: string | null;
+}
+
+export interface Trip {
+  id: number;
+  external_id: string;
+  headsign: string | null;
+  direction: string;
+  stop_times: StopTime[];
+}
+
+export interface BusRoute {
+  id: number;
+  short_name: string;
+  long_name: string | null;
+  description: string | null;
+  city: string;
+  route_type: string;
+  color: string | null;
+  operator_name: string | null;
+  source_url: string | null;
+  data_source_id: number | null;
+  data_source_name: string | null;
+  external_id: string | null;
+  is_active: boolean;
+  last_synced_at: string | null;
+  stops: RouteStop[];
+  calendars: ServiceCalendar[];
+  trips: Trip[];
+  schedule_note: string;
+}
+
+export interface BusRouteListResponse {
+  items: BusRoute[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface UpcomingDeparture {
+  route_id: number;
+  route_short_name: string;
+  headsign: string | null;
+  scheduled_time: string;
+  day_name: string;
+  source_url: string | null;
+  note: string;
+}
+
+export interface BusStopDetail {
+  stop: BusStop;
+  routes: BusRoute[];
+  upcoming_departures: UpcomingDeparture[];
+  schedule_note: string;
+}
+
+export interface RailwayStation {
+  id: number;
+  facility_id: number | null;
+  name: string;
+  code: string | null;
+  latitude: number;
+  longitude: number;
+  city: string;
+  address: string | null;
+  source_url: string | null;
+  data_source_id: number | null;
+  data_source_name: string | null;
+  external_id: string | null;
+  verification_status: VerificationStatus;
+  last_synced_at: string | null;
+  distance_km: number | null;
+}
+
+export interface TrainStop {
+  station_id: number;
+  station_name: string;
+  station_code: string | null;
+  stop_sequence: number;
+  arrival_time: string | null;
+  departure_time: string | null;
+  day_offset: number;
+  platform: string | null;
+  distance_km: number | null;
+}
+
+export interface TrainDelay {
+  id: number;
+  station_id: number | null;
+  station_name: string | null;
+  recorded_at: string;
+  delay_minutes: number;
+  status_note: string | null;
+  source: string;
+  source_url: string | null;
+}
+
+export interface Train {
+  id: number;
+  train_number: string;
+  train_name: string;
+  description: string | null;
+  operator_name: string | null;
+  source_url: string | null;
+  data_source_id: number | null;
+  data_source_name: string | null;
+  is_active: boolean;
+  stops: TrainStop[];
+  delays: TrainDelay[];
+  live: LiveStatus;
+  schedule_note: string;
+}
+
+export interface TrainListResponse {
+  items: Train[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
+export interface GTFSImportRow {
+  row_number: number;
+  status: string;
+  errors: string[];
+  external_id: string | null;
+  name: string | null;
+}
+
+export interface GTFSImportPreview {
+  filename: string;
+  summary: Record<string, number>;
+  issues: GTFSImportRow[];
+  files: string[];
+}
+
+export interface GTFSImportResult {
+  filename: string;
+  summary: Record<string, number>;
+  created_routes: number;
+  created_stops: number;
+  created_trips: number;
+  created_stop_times: number;
+  issues: GTFSImportRow[];
+}
+
+export interface RailwayImportPreview {
+  filename: string;
+  summary: Record<string, number>;
+  issues: GTFSImportRow[];
+}
+
+export interface RailwayImportResult {
+  filename: string;
+  summary: Record<string, number>;
+  created_trains: number;
+  created_stations: number;
+  created_stops: number;
+  issues: GTFSImportRow[];
 }

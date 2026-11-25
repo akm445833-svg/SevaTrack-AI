@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+import re
 from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -62,6 +63,8 @@ class FacilityBase(SourceFields):
     state: str = Field(min_length=2, max_length=80)
     district: str = Field(min_length=2, max_length=120)
     city: str = Field(min_length=2, max_length=120)
+    locality: str | None = Field(default=None, max_length=120)
+    postal_code: str | None = Field(default=None, max_length=12)
     address: str = Field(default="", max_length=300)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
@@ -83,6 +86,25 @@ class FacilityBase(SourceFields):
             raise ValueError("field cannot be blank")
         return cleaned
 
+    @field_validator("locality", "postal_code")
+    @classmethod
+    def _strip_optional_location(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("postal_code")
+    @classmethod
+    def _validate_postal_code(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not re.fullmatch(r"[1-9][0-9]{5}", value):
+            raise ValueError(
+                "postal_code must be a 6-digit Indian PIN supplied by the source"
+            )
+        return value
+
 
 class FacilityCreate(FacilityBase):
     pass
@@ -94,6 +116,8 @@ class FacilityUpdate(SourceFields):
     state: str | None = Field(default=None, min_length=2, max_length=80)
     district: str | None = Field(default=None, min_length=2, max_length=120)
     city: str | None = Field(default=None, min_length=2, max_length=120)
+    locality: str | None = Field(default=None, max_length=120)
+    postal_code: str | None = Field(default=None, max_length=12)
     address: str | None = Field(default=None, max_length=300)
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
@@ -107,6 +131,25 @@ class FacilityUpdate(SourceFields):
             raise ValueError(f"facility_type must be one of: {', '.join(FACILITY_TYPES)}")
         return value
 
+    @field_validator("locality", "postal_code")
+    @classmethod
+    def _strip_optional_location(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+    @field_validator("postal_code")
+    @classmethod
+    def _validate_postal_code(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        if not re.fullmatch(r"[1-9][0-9]{5}", value):
+            raise ValueError(
+                "postal_code must be a 6-digit Indian PIN supplied by the source"
+            )
+        return value
+
 
 class FacilityRead(FacilityBase):
     model_config = ConfigDict(from_attributes=True)
@@ -114,6 +157,15 @@ class FacilityRead(FacilityBase):
     id: int
     verification_status: str = "unverified"
     data_origin: str = "other"
+    data_source_id: int | None = None
+    data_source_name: str | None = None
+    data_source_provider: str | None = None
+    external_id: str | None = None
+    last_synced_at: datetime | None = None
+    service_domain: str | None = None
+    contact_phone: str | None = None
+    contact_email: str | None = None
+    contact_website: str | None = None
     verified_by: int | None = None
     verifier_name: str | None = None
     verified_at: datetime | None = None

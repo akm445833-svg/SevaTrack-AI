@@ -25,7 +25,9 @@ def isolated_storage(tmp_path, monkeypatch):
 
 def _upload(client, headers, facility_id: int, *, filename="photo.png", data=PNG_BYTES,
             content_type="image/png", caption: str | None = None):
-    payload = {"caption": caption} if caption is not None else {}
+    payload = {"rights_confirmed": "true"}
+    if caption is not None:
+        payload["caption"] = caption
     return client.post(
         f"/api/v1/facilities/{facility_id}/images",
         files={"file": (filename, data, content_type)},

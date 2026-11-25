@@ -1,15 +1,45 @@
 # SevaTrack AI
 
 **AI-based public facility availability and reliability prediction system** — a B.Tech AIML
-demonstration project covering 520 synthetic public facilities across India.
+full-stack prototype with a grounded Hindi/English assistant, real OpenStreetMap directory
+imports, healthcare/transport discovery and a measured ML demonstration.
 
-> **Data disclaimer — read first.** The bundled dataset is **synthetic demonstration data**:
-> every seeded facility, operational record, maintenance event, complaint and prediction was
-> generated for this project. Nothing in the demo dataset represents live government
-> information, real facility status or official statistics. Phase 1 adds provenance labels and
-> an administrator import/review workflow so that non-synthetic records can be added later
-> without ever being presented as verified by default. The bundled demo administrator
-> credentials are for local development only and must be changed before any deployment.
+> **Data disclaimer — read first.** The two data layers are deliberately separate. The 520
+> facilities and 92,448 operational records used to train and demonstrate ML are **synthetic**;
+> they are not real facility status or official statistics. The current local release also
+> contains 5,362 real OpenStreetMap directory facilities plus 2,340 linked transport
+> projections across eight Indian cities. OSM records retain source, licence and attribution,
+> remain **unverified**, and never receive a forecast without operational history. No live
+> vehicle tracking or government data feed is claimed.
+
+## Current release status
+
+The release is verified locally; this workspace was **not deployed**. Render `/health` returned
+HTTP 200, but the healthcare and transport metadata endpoints returned 404, so the current live
+API does not verify the new release. See [RELEASE_REPORT.md](RELEASE_REPORT.md) for evidence and
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the deployment gate.
+Render's start command is plain Uvicorn and the blueprint disables auto-deploy, so a push
+cannot apply a production migration. Migrations `0009`–`0016` require explicit production
+approval, a verified backup and an isolated PostgreSQL rehearsal before deployment.
+
+Highlights added in this release:
+
+- Manual city/locality/address selection and permission-based browser geolocation for the
+  Smart Citizen Assistant, with denied-permission fallback and coordinates independent of
+  facility records.
+- Interactive Google Street View from a selected facility or searched place, with availability
+  checks, explicit no-imagery feedback and Google attribution.
+- Gmail SMTP signup verification with one-time hashed links, expiry, resend/attempt throttles
+  and a migration that preserves existing account access.
+- Idempotent city-wise OSM imports with source registry, licences, import history, validation,
+  pagination, retries/timeouts and eight-city coverage administration.
+- Healthcare and transport directories with real OSM records, schedules only when imported
+  from an authorised source, and an explicit live-feed-unavailable state.
+- Unified search, grounded Hindi/English retrieval, owner-scoped complaint assistance and
+  stored-ML-only answers without an external LLM.
+- 41 application tables, Alembic revisions `0001`–`0016`, 237 backend tests and 113 frontend
+  tests passed in the latest local run. The Playwright suite (including a new 320px coverage
+  spec) was not run in this environment.
 
 ## What it does
 
@@ -62,11 +92,12 @@ demonstration project covering 520 synthetic public facilities across India.
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React 18, TypeScript, Vite 5, Tailwind CSS, React Router 6, Axios, Recharts, Leaflet / OpenStreetMap, Lucide |
-| Backend | FastAPI, SQLAlchemy 2.0, Pydantic v2, Uvicorn, PyJWT, bcrypt |
-| Database | PostgreSQL (production) with SQLite development fallback; Alembic migrations |
-| Machine learning | Pandas, NumPy, scikit-learn, XGBoost, Joblib |
-| Tests | Pytest + HTTPX (backend), Vitest + React Testing Library (frontend) |
+| Frontend | React 18.3, TypeScript 5.6, Vite 6.4, Tailwind CSS 3.4, React Router 7.18, Axios, Recharts, Leaflet / OpenStreetMap, Lucide |
+| Backend | FastAPI 0.115, SQLAlchemy 2.0, Pydantic v2, Uvicorn, PyJWT, bcrypt |
+| Database | PostgreSQL / Neon (production) with SQLite local fallback; Alembic `0001`–`0014`, 41 application tables |
+| Machine learning | Pandas, NumPy, scikit-learn 1.7, XGBoost 2.1, Joblib |
+| Real data | OpenStreetMap / Overpass, ODbL 1.0 attribution, Nominatim-compatible geocoding |
+| Tests | Pytest (backend), Vitest + React Testing Library (frontend), Playwright desktop/mobile |
 
 ## Repository layout
 
@@ -83,9 +114,11 @@ Sevatrack Ai/
 │   │   ├── services/         # seeding, reliability, prediction, dashboard, data quality, storage, auth
 │   │   ├── utils/
 │   │   └── main.py
-│   ├── alembic/              # 0001 schema … 0004 facility images, 0005 auth security
+│   ├── alembic/              # revisions 0001–0014
 │   ├── alembic.ini
 │   ├── scripts/seed_database.py
+│   ├── scripts/import_osm_cities.py
+│   ├── scripts/bootstrap_admin.py
 │   ├── tests/
 │   ├── uploads/              # private complaint photos + facility photos (git-ignored)
 │   └── requirements.txt
@@ -101,6 +134,9 @@ Sevatrack Ai/
 │   ├── data/raw/             # committed synthetic CSVs used for seeding
 │   └── evaluation/           # measured metrics and training log
 ├── database/schema.sql
+├── docs/
+├── presentation/           # editable 18-slide deck, screenshots and generators
+├── RELEASE_REPORT.md
 ├── render.yaml
 ├── .env.example
 └── README.md
@@ -141,20 +177,23 @@ Regenerate them with `python ml/generate_dataset.py` and `python ml/train.py`; t
 files grow substantially in future, move them to Git LFS (`.gitattributes`) rather than
 committing larger blobs.
 
-## Data provenance and trust (Phase 1)
+## Data provenance and trust
 
-Every facility carries two independent labels:
+Every facility carries independent origin and verification labels:
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `data_origin` | `official`, `admin`, `citizen_report`, `synthetic_demo`, `other` | Where the record came from |
+| `data_origin` | `official`, `open_data`, `admin`, `citizen_report`, `synthetic_demo`, `other` | Where the record came from |
 | `verification_status` | `unverified`, `verified`, `rejected` | Whether an administrator has reviewed it |
 
-Additional fields: `source_name`, `source_url`, `verified_by`, `verified_at`,
-`last_verified_at`. Every verify/reject action writes a `facility_verification_events` row
-with the acting administrator, previous status, note and timestamp. Public facility pages and
-lists show both provenance labels; unverified and synthetic records are never styled as
-verified.
+OSM imports additionally retain source registry ID, external OSM type/ID, source URL,
+Open Database License 1.0, attribution, coordinates, city and import timestamp. The source
+registry tracks licence, attribution, coverage, sync/import state and failure history. Import
+runs preserve accepted, duplicate and rejected counts. OSM deduplication is idempotent on
+`(data_source_id, external_id)`; imported rows are never silently overwritten or auto-verified.
+Every verify/reject action writes a `facility_verification_events` row with the acting
+administrator, previous status, note and timestamp. Public pages show provenance and
+verification separately; unverified and synthetic records are never styled as verified.
 
 Rules enforced by the backend:
 
@@ -280,7 +319,7 @@ required: the browser holds no ambient credential, and every authenticated reque
 | Refresh tokens | Opaque `rt_…` values stored as SHA-256 hashes, rotated on every refresh, grouped in families; replaying a rotated token revokes the whole family |
 | Session invalidation | Logout revokes the refresh family and bumps `users.token_version`, so existing access tokens are rejected immediately |
 | Password reset | One-time `st_…` token, SHA-256 hashed, single use, 30 minute expiry; confirming a reset revokes all refresh tokens and bumps `token_version` |
-| Email verification | One-time hashed token (24 h); optional sign-in gate via `REQUIRE_EMAIL_VERIFICATION` |
+| Email verification | One-time hashed token (24 h); required for new production accounts; bounded resends and verification attempts |
 | Brute force | Failed-login window counter with temporary lockout (`LOGIN_MAX_ATTEMPTS`, `LOGIN_WINDOW_MINUTES`, `LOGIN_LOCKOUT_MINUTES`); an administrator can unlock immediately |
 | Rate limiting | In-process sliding window: a general API budget plus a stricter `/auth/*` budget, returning `429` with `Retry-After` and `X-RateLimit-*` headers |
 | RBAC | Role checks on every administrator router; role changes bump the target's `token_version`; administrators cannot change their own role or lock/disable themselves |
@@ -288,14 +327,14 @@ required: the browser holds no ambient credential, and every authenticated reque
 | Startup validation | `validate_environment()` rejects unsafe production settings (default/short `SECRET_KEY`, weak admin password, wildcard CORS, SQLite in production, disabled rate limiting, incomplete S3 config) and warns about risky ones |
 | Dev/prod separation | Interactive docs can be disabled (`ENABLE_API_DOCS`); one-time tokens are returned in API responses only when `ENVIRONMENT` is development **and** `EXPOSE_AUTH_TOKENS=true` |
 
-No email provider is wired to the authentication flow, so verification and reset messages are
-not delivered. The optional SMTP provider added in Phase 7 sends notification emails only; it
-does not send verification or reset tokens. In development the API surfaces the one-time token
-in its response (and the UI renders a direct link) so the flow is testable; in production the
-response is generic and the token is never returned, which means auth email delivery must be
-wired up before `REQUIRE_EMAIL_VERIFICATION=true` or customer-facing password reset is used.
-Password reset requests always return the same message whether or not the address exists, so
-accounts cannot be enumerated.
+Signup verification links are sent through the configured SMTP provider. Production refuses
+to start unless `REQUIRE_EMAIL_VERIFICATION=true` and SMTP is configured. Tokens are hashed,
+single-use and expire; per-account resend and per-IP verification limits apply. Existing users
+are marked verified by migration `0014_legacy_email_verification` so the change does not lock
+out accounts already in the database. In development only, tokens may be returned when SMTP is
+not configured. Password reset remains a separate development-token flow and must not be
+advertised as email-delivered until a reset-email delivery flow is configured.
+Password-reset requests always return the same message whether or not the address exists.
 
 Administrators manage accounts and review the audit trail at `/admin/users`: search and filter
 by role/status, promote or demote, enable or disable accounts, and inspect audit events with
@@ -320,6 +359,66 @@ Map tiles default to OpenStreetMap and can be pointed at another documented prov
 `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` and `VITE_MAP_PROVIDER_LABEL`. Browser
 permission denial, unsupported geolocation and provider failures all render explicit messages
 instead of silently failing.
+
+Selecting a facility or searched place also offers Google Street View. The app checks Google
+Street View imagery availability before constructing its interactive panorama; unavailable
+locations show an explicit message. Coverage is provider-dependent and is not guaranteed in
+every Indian city. Configure `VITE_GOOGLE_MAPS_API_KEY` in the frontend build environment,
+enable the Maps JavaScript API and billing in Google Cloud, and restrict the browser key to the
+deployed HTTP referrers and API. Google Maps supplies its attribution inside the panorama.
+Mapillary was reviewed as a possible alternative; its current API requires an access token and
+has separate usage/licensing terms, so the app does not silently substitute Mapillary imagery.
+
+## Smart Citizen Assistant and real public data
+
+The assistant is deterministic Hindi/English retrieval over the existing database and stored ML
+snapshots. It does not call an external LLM, invent coordinates, expose another citizen's
+complaints, or turn sparse imported records into forecasts.
+
+| Capability | Behaviour |
+| --- | --- |
+| Place selection | Manual city, locality or address search through the same Nominatim-compatible geocoder used by the map; results may be selected without a matching facility |
+| Browser location | Requested only after the user presses “Use my location”; denied/unsupported permission leaves manual search available |
+| Nearby answers | Coordinates, radius and transport mode are sent explicitly; empty facility results are distinct from geocoding failure |
+| Grounding | Healthcare, transport, complaint and prediction answers come from scoped service queries and include source links/disclaimers |
+| Complaint privacy | Complaint answers require the owner unless an administrator is authenticated |
+| Honest ML | Only stored model snapshots are described; no operational history means an explicit refusal, not a number |
+
+### Verified OSM coverage
+
+The local eight-city database contains 5,362 OSM directory facilities and 2,340 transport
+projections. All are `open_data` / `unverified`.
+
+| City | Facilities | City | Facilities |
+| --- | ---: | --- | ---: |
+| Bengaluru | 1,683 | Kolkata | 338 |
+| Chennai | 887 | Lucknow | 201 |
+| Delhi | 291 | Mumbai | 503 |
+| Hyderabad | 640 | Pune | 819 |
+
+Categories include hospitals, clinics, schools, colleges, universities, police and fire stations,
+government offices, public toilets, drinking water, shelters, community centres, parking,
+railway stations, metro stations, bus stops and bus routes. Transport tables additionally hold
+492 bus routes, 1,950 route-stop links and 48 railway stations. OSM route relations provide
+route identity and member stops, **not fabricated timetables**. GTFS and railway schedule/live
+imports require an explicitly authorised source; without one the UI reports live tracking as
+unavailable.
+
+OSM data is licensed under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)
+and attributed to © OpenStreetMap contributors. Use a descriptive User-Agent and follow the
+[OSM copyright and API usage policies](https://www.openstreetmap.org/copyright). The importer
+supports bounded city extracts, preview, validation, retries/timeouts and idempotent commits.
+The release CLI refuses non-SQLite targets and only writes a disposable local database:
+
+```bash
+python backend/scripts/import_osm_cities.py \
+  --database backend/scripts/disposable-osm.sqlite \
+  --cities Lucknow Delhi Mumbai Pune Bengaluru Hyderabad Chennai Kolkata \
+  --commit
+```
+
+Admin screens at `/admin/sources`, `/admin/healthcare` and `/admin/transport` expose source
+licensing, city coverage, category counts, failures, import history and verification state.
 
 ## AI/ML lifecycle (Phase 6)
 
@@ -470,22 +569,26 @@ npm install
 npm run dev                          # http://127.0.0.1:5173
 ```
 
-Local admin account (development defaults, override with `ADMIN_EMAIL` / `ADMIN_PASSWORD`):
-`admin@sevatrack.ai` / `Admin@12345`. Citizen accounts can be created on `/register`.
+Set `ADMIN_EMAIL` and a strong runtime-only `ADMIN_PASSWORD` before creating the local
+administrator. Do not commit or share the password. Citizen accounts can be created on
+`/register`.
 
-Optional notification email (Phase 7):
+Development email configuration (production requires SMTP and verification):
 
 ```bash
 EMAIL_PROVIDER=none                    # none | smtp
+REQUIRE_EMAIL_VERIFICATION=false       # production must set true
 APP_PUBLIC_URL=http://localhost:5173   # base for absolute links in emails
-SMTP_HOST=
+SMTP_HOST=smtp.gmail.com               # Gmail submission service
 SMTP_PORT=587
-SMTP_USERNAME=
-SMTP_PASSWORD=
-SMTP_FROM_EMAIL=
+SMTP_USERNAME=you@gmail.com
+SMTP_PASSWORD=                         # Google App Password; never your account password
+SMTP_FROM_EMAIL=you@gmail.com
 SMTP_FROM_NAME=SevaTrack AI
 SMTP_USE_TLS=true                      # STARTTLS (implicit TLS with SMTP_USE_SSL is not implemented)
 SMTP_TIMEOUT_SECONDS=10
+EMAIL_VERIFICATION_MAX_REQUESTS_PER_HOUR=5
+EMAIL_VERIFICATION_RATE_LIMIT_PER_MINUTE=6
 EMAIL_OUTBOX_MAX_ATTEMPTS=3
 EMAIL_OUTBOX_BATCH_SIZE=20
 EMAIL_RETRY_BASE_SECONDS=300
@@ -495,7 +598,9 @@ NOTIFICATION_EMAIL_RATE_LIMIT_PER_HOUR=10
 ```
 
 With `EMAIL_PROVIDER=none` no email rows are queued, and the preferences API reports email as
-unavailable. Configure SMTP and verify each recipient's address to enable opt-in delivery.
+unavailable. Gmail requires two-step verification and a Google App Password. Store the App
+Password as `SMTP_PASSWORD` in the deployment secret manager; never use the normal Google
+account password or commit SMTP credentials.
 
 ### Database migrations
 
@@ -508,21 +613,23 @@ alembic revision --autogenerate -m "change description"
 `init_db()` also creates missing tables at startup for convenience; migrations remain the
 authoritative path for production databases.
 
-Phase 1 is revision `0002_facility_provenance`. It adds the facility provenance columns,
-creates `facility_verification_events`, and adds the unique index
-`uq_operational_records_facility_recorded_at` on `(facility_id, recorded_at)`. If your local
-database was previously created by `seed_database.py` / `create_all()` rather than Alembic,
-stamp the baseline first so the additive migration applies cleanly:
+The current migration chain is `0001_initial_schema` through `0016_auth_token_delivery`.
+The real-data release adds `0009_data_sources`, `0010_photo_provenance`, `0011_healthcare`,
+`0012_transport`, `0013_transport_provenance`, `0014_legacy_email_verification`,
+`0015_facility_locality` and `0016_auth_token_delivery`; the schema has 41 application tables.
+A fresh disposable SQLite upgrade to head has been executed successfully.
 
-```bash
-cd backend
-alembic stamp 0001_initial_schema
-alembic upgrade head
-```
+**Never use `alembic stamp` to bypass an unknown or partial schema.** If `alembic current`
+does not match the verified schema, stop and inspect it. Production migrations `0009`–`0016`
+are not authorised yet: take and verify a backup, rehearse on an isolated PostgreSQL branch,
+review every revision and obtain explicit approval before running `alembic upgrade head`.
+Render's start command does not apply migrations. See `RELEASE_REPORT.md` for the exact
+migration plan and the previously observed empty production `data_sources` table.
 
-The migration aborts with a clear error — without deleting anything — if existing operational
-records already contain duplicate `(facility_id, recorded_at)` pairs. Resolve those rows before
-re-running. On SQLite the `verified_by` foreign key is enforced by the application rather than
+The original provenance migration adds the facility provenance columns,
+`facility_verification_events` and the unique operational-record index. It aborts without
+deleting anything if existing operational records contain duplicate `(facility_id, recorded_at)`
+pairs. On SQLite the `verified_by` foreign key is enforced by the application rather than
 `ALTER TABLE`; PostgreSQL receives the full foreign key.
 
 Phase 2 is revision `0003_citizen_complaints`. It creates `citizen_complaints`,
@@ -573,6 +680,17 @@ health at `/health` (outside the prefix).
 | GET | `/auth/me` | Current user profile |
 | GET | `/facilities/nearby` | Facilities within a radius of a point, nearest first with `distance_km` |
 | GET | `/geo/search` | Cached, rate-limited forward geocoding through the configured provider |
+| POST | `/assistant/query` | Grounded Hindi/English answer using optional coordinates, radius, mode and authentication |
+| GET | `/search` | Unified paginated facilities, doctors, routes and trains search with provenance |
+| GET | `/healthcare/meta` | Directory counts, disclaimers and data state |
+| GET | `/healthcare/hospitals` | Paginated hospital directory |
+| GET | `/healthcare/doctors` | Paginated doctor directory |
+| GET | `/transport/meta` | Schedule/live-feed availability and disclaimers |
+| GET | `/transport/routes` | Bus/metro routes and source links |
+| GET | `/transport/stops` | Stops filtered by `mode=bus|metro` |
+| GET | `/transport/stations` | Railway station directory |
+| GET | `/admin/data-sources` | Source licensing, coverage and synchronization state (admin) |
+| GET | `/admin/import-runs` | Paginated import history with counts/failures (admin) |
 | GET | `/facilities` | Paginated list; search, state, district, type, verification status, data origin, sort filters |
 | GET | `/facilities/meta/filters` | Available filter values, including verification and origin counts |
 | GET | `/facilities/{id}` | Detail with latest snapshot and verification history |
@@ -648,21 +766,20 @@ JWT is sent as `Authorization: Bearer <token>`; admin-only routes require the `a
 ## Tests (locally executed)
 
 ```bash
-cd backend && pytest                 # 150 passed
-cd frontend && npm test              # 62 passed
+cd backend && pytest                 # latest: 237 passed
+cd frontend && npm test              # latest: 113 passed
 cd frontend && npm run build         # tsc + vite production build
 
 # Browser E2E: start the backend on :8000 with a seeded DB and the frontend on :5173,
 # then run against that pair (or override E2E_BASE_URL / E2E_API_URL).
 # The administrator password is supplied at run time; nothing is committed to the repo.
 cd frontend && npx playwright install chromium
-cd frontend && E2E_ADMIN_PASSWORD='<seeded admin password>' npm run test:e2e   # 7 passed (6 desktop, 1 mobile)
+cd frontend && E2E_ADMIN_PASSWORD='<seeded admin password>' npm run test:e2e
 ```
 
-Verified results on 2026-11-22, with the build and browser E2E suite re-run on 2026-11-23 in
-this workspace:
+Latest unit/build results on 2026-11-25:
 
-- Backend: **150 passed** (auth/RBAC, facilities CRUD + duplicate record guard, predictions,
+- Backend: **237 passed** (auth/RBAC, facilities CRUD + duplicate record guard, predictions,
   dashboard, admin risks, data quality/statistics, health/OpenAPI; Phase 1: CSV/JSON
   validation, duplicate detection, import permissions, provenance preservation, verification
   workflow/history, synthetic verify guard, unauthorized verification attempts,
@@ -692,7 +809,8 @@ this workspace:
   alerts with actor exclusion, stored disruption alerts, no-email-without-provider semantics,
   outbox queue/send/failure/exponential-backoff/retry, and the admin operations summary with
   citizen access denied).
-- Frontend: **62 passed** across 20 test files (Phase 4 adds forgot-password, reset and verify
+- Frontend: **113 passed** across 25 test files (includes Gmail-verification flows, Street View
+  imagery availability/unavailable states and panorama cleanup; Phase 4 adds forgot-password, reset and verify
   flows, administrator user management with self-protection, audit tab and refresh-token
   storage behaviour; Phase 5 adds availability filtering, denied-permission handling, nearby
   distances, place search and focus, marker/list selection sync, missing-coordinate handling
@@ -701,12 +819,11 @@ this workspace:
   pagination, preference saving, email-unavailable messaging, watched-facility unwatching,
   facility watch subscription from the detail page, and the admin operations/email panels
   including honest unconfigured-provider state and outbox processing).
-- Browser E2E: **7 passed** with Playwright Chromium against a live backend and Vite dev
-  server — landing/sign-in, notification center, facility watch/unwatch round-trip, admin
-  operations and email status, analytics model lineage/lifecycle, map/explorer/complaint
-  routes plus the 404 page, and a mobile drawer/overflow check.
-- Production build: succeeded (`tsc -b` + Vite); the build output is chunked by route and
-  vendor bundle.
+- Browser E2E: the earlier **11-test** Playwright run and **44-route** audit passed before the
+  final email/Street View changes; they were not rerun. A 320px coverage-page overflow test was
+  added to `frontend/e2e/responsive.spec.ts` but has not been executed here.
+- Production build: succeeded (`tsc -b` + Vite); 2,186 modules transformed. The existing
+  >500 kB chunk-size warning remains.
 - Browser smoke test: landing, login → admin console, facility detail + on-demand prediction,
   analytics, map (520 markers), citizen dashboard, admin create/edit/delete + operational
   record entry.
@@ -789,11 +906,12 @@ this workspace:
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` defines three jobs that run on pushes and pull requests to `main`:
+`.github/workflows/ci.yml` defines four jobs that run on pushes and pull requests to `main`:
 
 | Job | Steps |
 | --- | --- |
 | `backend` | Python 3.11, `pip install -r requirements.txt`, `alembic upgrade head` on a fresh SQLite database, `pytest` |
+| `postgres-migrations` | PostgreSQL 16 service container, `alembic upgrade head` on a fresh database, then asserts `alembic current` is at a single head |
 | `frontend` | Node 20, `npm ci`, `npm test`, `npm run build` |
 | `e2e` | seeds a SQLite database through `SEED_ON_STARTUP`, starts the API on `:8000`, installs Chromium, runs `npm run test:e2e` against the Vite dev server, uploads the Playwright report on failure |
 
@@ -822,33 +940,38 @@ URLs are claimed in this repository because nothing has been deployed from this 
    only after explicit approval. `.gitignore` excludes `.env`, databases, caches and the
    duplicate model copy. The served model bundle and synthetic CSVs are committed so the API
    can run without retraining.
-2. **Neon PostgreSQL** — create a free database, copy the pooled connection string and append
-   `?sslmode=require`. Migrations are applied by the Render start command
-   (`alembic upgrade head`) on every boot; `SEED_ON_STARTUP=true` then loads the synthetic data
-   once. Do not point `DATABASE_URL` at a database containing unrelated data.
-3. **Render** — deploy `render.yaml` (root `backend`, health check `/health`, start command
-   runs migrations before uvicorn). Set `DATABASE_URL`, `CORS_ORIGINS` (the exact Vercel
-   origin), `ADMIN_EMAIL` (at least 12-character `ADMIN_PASSWORD`) and `APP_PUBLIC_URL`;
-   `SECRET_KEY` is generated by Render. The blueprint disables `/docs` and enables
-   `TRUST_PROXY_HEADERS` because Render terminates TLS. Attachments use local disk by default,
-   which Render discards on redeploy: set `STORAGE_BACKEND=s3` plus the `STORAGE_S3_*`
-   variables for durable storage (a persistent Render disk requires a paid plan). The
-   application validates its configuration at startup and refuses to boot in production with a
-   default/short `SECRET_KEY`, a weak admin password, wildcard CORS, SQLite, disabled rate
-   limiting or incomplete storage settings.
+2. **Neon PostgreSQL** — create a database, copy the pooled connection string and append
+   `?sslmode=require`. Apply migrations as an explicit approved job
+   (`alembic upgrade head`); Render's start command does not run them. `SEED_ON_STARTUP=true`
+   then loads the synthetic data once. This older quickstart is for a new empty demo database
+   only. For the existing production database and controlled migration/import procedure,
+   follow [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md); do not point `DATABASE_URL` at unrelated
+   data.
+3. **Render** — deploy `render.yaml` (root `backend`, health check `/health`, plain Uvicorn
+   start command, `autoDeploy: false`). Set `DATABASE_URL`, `CORS_ORIGINS` (the exact Vercel
+   origin), `ADMIN_EMAIL` (at least 12-character `ADMIN_PASSWORD`) and an HTTPS
+   `APP_PUBLIC_URL`; `SECRET_KEY` is generated by Render. The blueprint disables `/docs` and
+   enables `TRUST_PROXY_HEADERS` because Render terminates TLS. Attachments use local disk by
+   default, which Render discards on redeploy: set `STORAGE_BACKEND=s3` plus the
+   `STORAGE_S3_*` variables for durable storage (a persistent Render disk requires a paid
+   plan). The application validates its configuration at startup and refuses to boot in
+   production with a default/short `SECRET_KEY`, a weak admin password, wildcard CORS, SQLite,
+   disabled rate limiting, a non-HTTPS `APP_PUBLIC_URL` or incomplete storage/email settings.
 4. **Vercel** — import the repository with root directory `frontend`, set
    `VITE_API_BASE_URL=https://<render-service>.onrender.com`, build `npm run build`.
 5. **Production verification** — check `/health`, login, the refresh/logout cycle, facility
    list, predictions, CORS preflight from the deployed frontend origin, and confirm the UI
    labels synthetic data. `/docs` is only reachable when `ENABLE_API_DOCS=true`.
-6. **Email delivery** — notification email supports an optional SMTP provider
-   (`EMAIL_PROVIDER=smtp` plus `SMTP_*` and `APP_PUBLIC_URL`); with `none` nothing is queued.
-   The outbox is processed on demand through the admin console or
+6. **Email delivery** — configure Gmail SMTP (`EMAIL_PROVIDER=smtp`, `REQUIRE_EMAIL_VERIFICATION=true`,
+   `SMTP_HOST=smtp.gmail.com`, port 587, username, App Password, sender and `APP_PUBLIC_URL`).
+   Store the App Password as a Render secret. Notification outbox processing is available via the admin console or
    `POST /api/v1/admin/notifications/email/process`, so schedule that call if delivery must be
-   automatic. Auth verification/reset tokens are still not emailed. Before enabling
-   `REQUIRE_EMAIL_VERIFICATION` or offering self-service password reset to real users, add
-   token delivery to the auth flow. Production API responses never include these tokens.
-7. **Geocoding and tiles** — set a valid `GEOCODING_USER_AGENT` (identifying the deployment),
+   automatic. Verification links are emailed; password-reset links are not yet emailed.
+   Production API responses never include verification tokens.
+7. **Maps** — set `VITE_GOOGLE_MAPS_API_KEY` in Vercel after enabling Maps JavaScript API and
+   billing. Restrict the key to deployed frontend HTTP referrers and Maps JavaScript API.
+   The key is visible in the frontend bundle; it is not a server secret.
+8. **Geocoding and tiles** — set a valid `GEOCODING_USER_AGENT` (identifying the deployment),
    keep `GEOCODING_MIN_INTERVAL_SECONDS` at or above 1.0 for the public Nominatim endpoint, or
    point `GEOCODING_BASE_URL` at a provider you control. To change map tiles, rebuild the
    frontend with `VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION` and
@@ -927,10 +1050,10 @@ URLs are claimed in this repository because nothing has been deployed from this 
   background worker or scheduler; retries use exponential backoff and messages stop at the
   configured attempt ceiling; delivery is best effort and is never guaranteed; and notification
   rate limits are database-backed per user but per-process for the general API limiter.
-- Authentication limitations: verification and reset tokens are not emailed — the optional SMTP
-  provider covers notification messages only — so verification and reset links are only
-  surfaced in development responses (production returns generic messages and no token); the
-  rate limiter and lockout counters are in-process and therefore per instance —
+- Authentication limitations: signup verification and password-reset links are delivered through
+  configured Gmail SMTP in production, and existing accounts are grandfathered by migration
+  `0014`. Delivery is reported as sent only after the provider accepts it; real Gmail delivery
+  has been exercised only with a mocked SMTP transport, not a live mailbox. The rate limiter and lockout counters are in-process and therefore per instance —
   a multi-instance deployment should move them to a shared store such as Redis; there is no
   multi-factor authentication or refresh-token device list; and audit logs are append-only in
   the database but not yet exported to an external SIEM.

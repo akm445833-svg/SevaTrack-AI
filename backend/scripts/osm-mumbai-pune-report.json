@@ -1,0 +1,71 @@
+{
+  "database": "C:\\backend\\scripts\\osm-eight-cities-map.sqlite",
+  "persistent_write": true,
+  "mode": "commit",
+  "source": {
+    "name": "OpenStreetMap (official map API)",
+    "kind": "open_data",
+    "provider": "OpenStreetMap Foundation",
+    "source_type": "openstreetmap",
+    "homepage_url": "https://www.openstreetmap.org",
+    "license_name": "Open Database License (ODbL) 1.0",
+    "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "api_endpoint": "https://api.openstreetmap.org/api/0.6/map.json",
+    "terms_notes": "Bounded central-city extracts; ODbL attribution required; records remain unverified."
+  },
+  "cities": {
+    "Mumbai": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 1187,
+            "accepted": 503,
+            "duplicates": 271,
+            "rejected": 413
+          },
+          "transport_records": 214,
+          "hospital_profiles": 153,
+          "duration_seconds": 21.89
+        }
+      ],
+      "records_before": 0,
+      "records_after": 472,
+      "bounding_box": [
+        19.055,
+        72.87,
+        19.115000000000002,
+        72.93
+      ]
+    },
+    "Pune": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 1142,
+            "accepted": 819,
+            "duplicates": 191,
+            "rejected": 132
+          },
+          "transport_records": 270,
+          "hospital_profiles": 160,
+          "duration_seconds": 39.7
+        }
+      ],
+      "records_before": 0,
+      "records_after": 810,
+      "bounding_box": [
+        18.5,
+        73.82,
+        18.560000000000002,
+        73.88
+      ]
+    }
+  },
+  "started_at": "2026-11-24T17:21:43Z",
+  "finished_at": "2026-11-24T17:22:47Z"
+}

@@ -34,7 +34,7 @@ export function DistributionChart({
         <YAxis tick={{ fontSize: 12, fill: "#64748b" }} tickLine={false} axisLine={false} allowDecimals={false} />
         <Tooltip
           contentStyle={{ borderRadius: 12, borderColor: "#e2e8f0", fontSize: 12 }}
-          formatter={(value) => [`${value}${unit ? ` ${unit}` : ""}`, "Facilities"]}
+          formatter={(value: number | string) => [`${value}${unit ? ` ${unit}` : ""}`, "Facilities"]}
         />
         <Bar dataKey="count" fill={color} radius={[6, 6, 0, 0]} maxBarSize={56} />
       </BarChart>

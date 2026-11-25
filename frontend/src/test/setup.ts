@@ -40,3 +40,14 @@ Object.defineProperty(window, "matchMedia", {
 });
 
 window.scrollTo = vi.fn();
+
+// jsdom does not implement layout. Street View (and any future size-gated
+// component) needs a non-zero container size to initialize in tests.
+Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+  configurable: true,
+  get: () => 800,
+});
+Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+  configurable: true,
+  get: () => 320,
+});

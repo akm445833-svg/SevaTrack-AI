@@ -6,6 +6,8 @@ const ORIGIN_LABELS: Record<DataOrigin, string> = {
   admin: "Admin entered",
   citizen_report: "Citizen reported",
   synthetic_demo: "Synthetic demo",
+  open_data: "Open data",
+  authorized_feed: "Authorised feed",
   other: "Unspecified source",
 };
 
@@ -14,6 +16,8 @@ const ORIGIN_TONES: Record<DataOrigin, "green" | "sky" | "amber" | "violet" | "s
   admin: "sky",
   citizen_report: "amber",
   synthetic_demo: "violet",
+  open_data: "green",
+  authorized_feed: "sky",
   other: "slate",
 };
 
@@ -22,6 +26,8 @@ const ORIGIN_TITLES: Record<DataOrigin, string> = {
   admin: "Record entered manually by a SevaTrack administrator.",
   citizen_report: "Record originates from a citizen report and may not be independently confirmed.",
   synthetic_demo: "Synthetic demonstration record generated for this project. Not real government data.",
+  open_data: "Record imported from a published open-data source under its stated licence.",
+  authorized_feed: "Record imported from a feed used with documented provider permission.",
   other: "Record origin has not been specified.",
 };
 

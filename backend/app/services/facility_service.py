@@ -44,6 +44,8 @@ def facility_dict(facility: Facility) -> dict:
         "state": facility.state,
         "district": facility.district,
         "city": facility.city,
+        "locality": facility.locality,
+        "postal_code": facility.postal_code,
         "address": facility.address,
         "latitude": facility.latitude,
         "longitude": facility.longitude,
@@ -53,6 +55,17 @@ def facility_dict(facility: Facility) -> dict:
         "source_url": facility.source_url,
         "verification_status": facility.verification_status,
         "data_origin": facility.data_origin,
+        "data_source_id": facility.data_source_id,
+        "data_source_name": facility.data_source.name if facility.data_source else None,
+        "data_source_provider": (
+            facility.data_source.provider if facility.data_source else None
+        ),
+        "external_id": facility.external_id,
+        "last_synced_at": facility.last_synced_at,
+        "service_domain": facility.service_domain,
+        "contact_phone": facility.contact_phone,
+        "contact_email": facility.contact_email,
+        "contact_website": facility.contact_website,
         "verified_by": facility.verified_by,
         "verified_at": facility.verified_at,
         "last_verified_at": facility.last_verified_at,
@@ -135,6 +148,8 @@ def nearby_facilities(
     facility_type: str | None = None,
     availability: str | None = None,
     search: str | None = None,
+    verification_status: str | None = None,
+    data_origin: str | None = None,
 ) -> list[dict]:
     """Facilities within ``radius_km`` of a point, nearest first.
 
@@ -146,6 +161,10 @@ def nearby_facilities(
     filters = []
     if facility_type:
         filters.append(Facility.facility_type == facility_type)
+    if verification_status:
+        filters.append(Facility.verification_status == verification_status)
+    if data_origin:
+        filters.append(Facility.data_origin == data_origin)
     if search:
         like = f"%{search.strip()}%"
         filters.append(

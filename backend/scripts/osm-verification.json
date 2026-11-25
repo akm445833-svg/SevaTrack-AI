@@ -1,0 +1,48 @@
+{
+  "source": "OpenStreetMap official map API",
+  "license": "ODbL 1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "coverage": "Bounded central-city extracts, not exhaustive city inventories",
+  "cities": {
+    "Bengaluru": 1683,
+    "Chennai": 887,
+    "Delhi": 291,
+    "Hyderabad": 640,
+    "Kolkata": 338,
+    "Lucknow": 201,
+    "Mumbai": 503,
+    "Pune": 819
+  },
+  "categories": {
+    "Bus Route": 492,
+    "Bus Stop": 1123,
+    "Clinic": 470,
+    "College": 255,
+    "Community Centre": 96,
+    "Drinking Water Facility": 9,
+    "Fire Station": 17,
+    "Government Office": 295,
+    "Hospital": 1034,
+    "Metro Station": 677,
+    "Police Station": 137,
+    "Public Parking": 48,
+    "Public Shelter": 4,
+    "Public Toilet": 24,
+    "Railway Station": 48,
+    "School": 547,
+    "University": 86
+  },
+  "transport": {
+    "bus_stops": 1800,
+    "bus_routes": 492,
+    "route_stops": 1950,
+    "railway_stations": 48
+  },
+  "provenance": {
+    "total": 5362,
+    "open_data": 5362,
+    "unverified": 5362,
+    "with_external_id": 5362,
+    "with_source_url": 5362
+  }
+}

@@ -7,9 +7,13 @@ services:
     plan: free
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
-    startCommand: python -m alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    # Migrations are deliberately NOT part of the start command. They must be
+    # run as a separate, explicitly authorised release step after a verified
+    # backup and schema check (see docs/DEPLOYMENT.md). Auto-deploy is disabled
+    # until release approval so a push cannot migrate a production database.
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeploy: false
     envVars:
       # Keep in sync with backend/.python-version; this env var takes precedence.
       - key: PYTHON_VERSION
@@ -28,8 +32,10 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # Never seed demo facilities automatically in production. Load the
+      # synthetic dataset deliberately with backend/scripts/seed_database.py.
       - key: SEED_ON_STARTUP
-        value: "true"
+        value: "false"
       - key: RELIABILITY_WEIGHTS
         value: "0.40,0.25,0.20,0.15"
       # Render terminates TLS and forwards X-Forwarded-For; only enable behind
@@ -42,9 +48,28 @@ services:
       # Public frontend origin used in notification email links.
       - key: APP_PUBLIC_URL
         sync: false
-      # Email stays disabled unless a real SMTP provider is configured.
+      # Signup verification is required; complete Gmail/App Password values
+      # in the Render dashboard before deploying.
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
       - key: EMAIL_PROVIDER
-        value: none
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+      - key: SMTP_FROM_NAME
+        value: SevaTrack AI
+      - key: SMTP_USE_TLS
+        value: "true"
+      - key: SMTP_USE_SSL
+        value: "false"
       # Identify this deployment to the public Nominatim service; replace the
       # default in the dashboard with a contactable project URL or address.
       - key: GEOCODING_USER_AGENT

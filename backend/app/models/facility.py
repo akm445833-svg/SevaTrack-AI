@@ -13,6 +13,7 @@ from app.utils.dates import utcnow
 if TYPE_CHECKING:
     from app.models.citizen_complaint import CitizenComplaint
     from app.models.complaint import Complaint
+    from app.models.data_source import DataSource
     from app.models.facility_image import FacilityImage
     from app.models.maintenance import MaintenanceRecord
     from app.models.operational import OperationalRecord
@@ -27,6 +28,7 @@ class Facility(Base):
         Index("ix_facilities_type", "facility_type"),
         Index("ix_facilities_verification_status", "verification_status"),
         Index("ix_facilities_data_origin", "data_origin"),
+        Index("uq_facilities_source_external", "data_source_id", "external_id", unique=True),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -35,6 +37,10 @@ class Facility(Base):
     state: Mapped[str] = mapped_column(String(80), nullable=False)
     district: Mapped[str] = mapped_column(String(120), nullable=False)
     city: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Locality and PIN are only stored when the upstream source actually
+    # provides them. A city-level PIN is never inferred or promoted here.
+    locality: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    postal_code: Mapped[str | None] = mapped_column(String(12), nullable=True)
     address: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     latitude: Mapped[float] = mapped_column(Float, nullable=False)
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
@@ -54,6 +60,16 @@ class Facility(Base):
     data_origin: Mapped[str] = mapped_column(
         String(24), nullable=False, default="other", server_default="other"
     )
+
+    data_source_id: Mapped[int | None] = mapped_column(
+        ForeignKey("data_sources.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    external_id: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    service_domain: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    contact_phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    contact_website: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -81,3 +97,4 @@ class Facility(Base):
     images: Mapped[list["FacilityImage"]] = relationship(
         back_populates="facility", cascade="all, delete-orphan", passive_deletes=True
     )
+    data_source: Mapped["DataSource | None"] = relationship(back_populates="facilities")

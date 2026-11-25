@@ -26,6 +26,14 @@ import { CitizenComplaintsPage } from "@/pages/CitizenComplaintsPage";
 import { CitizenComplaintDetailPage } from "@/pages/CitizenComplaintDetailPage";
 import { ComplaintSubmitPage } from "@/pages/ComplaintSubmitPage";
 import { NotificationsPage } from "@/pages/NotificationsPage";
+import { HealthcarePage } from "@/pages/HealthcarePage";
+import { TransportPage } from "@/pages/TransportPage";
+import { GlobalSearchPage } from "@/pages/GlobalSearchPage";
+import { AssistantPage } from "@/pages/AssistantPage";
+import { AdminSourcesPage } from "@/pages/AdminSourcesPage";
+import { AdminHealthcarePage } from "@/pages/AdminHealthcarePage";
+import { AdminTransportPage } from "@/pages/AdminTransportPage";
+import { CoveragePage } from "@/pages/CoveragePage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
 
 function ScrollToTop() {
@@ -97,9 +105,14 @@ export default function App() {
             </Route>
 
             <Route element={<AdaptiveLayout />}>
+              <Route path="search" element={<GlobalSearchPage />} />
+              <Route path="assistant" element={<AssistantPage />} />
+              <Route path="healthcare" element={<HealthcarePage />} />
+              <Route path="transport" element={<TransportPage />} />
               <Route path="facilities" element={<FacilityExplorer />} />
               <Route path="facilities/:facilityId" element={<FacilityDetail />} />
               <Route path="map" element={<MapPage />} />
+              <Route path="coverage" element={<CoveragePage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
             </Route>
 
@@ -120,6 +133,9 @@ export default function App() {
                 <Route path="admin/verify" element={<AdminVerificationPage />} />
                 <Route path="admin/complaints" element={<AdminComplaintsPage />} />
                 <Route path="admin/users" element={<AdminUsersPage />} />
+                <Route path="admin/sources" element={<AdminSourcesPage />} />
+                <Route path="admin/healthcare" element={<AdminHealthcarePage />} />
+                <Route path="admin/transport" element={<AdminTransportPage />} />
               </Route>
             </Route>
 

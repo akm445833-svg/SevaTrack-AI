@@ -33,12 +33,18 @@ from app.schemas.facility import (
 )
 from app.schemas.facility_image import FacilityImageRead
 from app.schemas.notification import FacilityWatchResult
+from app.schemas.search import GlobalSearchResponse, SearchResponse
 from app.schemas.records import (
     OperationalRecordCreate,
     OperationalRecordCreateResponse,
     OperationalRecordRead,
 )
-from app.services import facility_image_service, facility_service, notification_service
+from app.services import (
+    facility_image_service,
+    facility_service,
+    notification_service,
+    search_service,
+)
 from app.services.prediction_service import PredictionError, build_snapshot
 
 router = APIRouter(prefix="/facilities", tags=["Facilities"])
@@ -56,7 +62,8 @@ def list_facilities(
         default=None, pattern="^(unverified|verified|rejected)$"
     ),
     data_origin: str | None = Query(
-        default=None, pattern="^(official|admin|citizen_report|synthetic_demo|other)$"
+        default=None,
+        pattern="^(official|admin|citizen_report|synthetic_demo|open_data|authorized_feed|other)$",
     ),
     sort: str = Query(default="name", pattern="^(name|state|reliability|risk|availability)$"),
     db: Session = Depends(get_db),
@@ -85,6 +92,30 @@ def list_facilities(
 @router.get("/meta/filters")
 def facility_filters(db: Session = Depends(get_db)) -> dict:
     return facility_service.facility_meta(db)
+
+
+@router.get("/search", response_model=SearchResponse)
+def unified_search(
+    q: str = Query(..., min_length=2, max_length=120),
+    limit: int = Query(default=25, ge=1, le=50),
+    db: Session = Depends(get_db),
+) -> SearchResponse:
+    """Search names, types and locations across every data origin.
+
+    Results keep their origin and verification labels; synthetic demonstration
+    records are never presented as verified facilities.
+    """
+    items = search_service.search_facilities(db, q, limit=limit)
+    return SearchResponse(query=q.strip(), total=len(items), items=items)
+
+
+@router.get("/search/all", response_model=GlobalSearchResponse)
+def global_search(
+    q: str = Query(..., min_length=2, max_length=120),
+    limit: int = Query(default=5, ge=1, le=20),
+    db: Session = Depends(get_db),
+) -> GlobalSearchResponse:
+    return GlobalSearchResponse(**search_service.search_all(db, q, limit=limit))
 
 
 @router.get("/nearby", response_model=list[NearbyFacility])
@@ -180,6 +211,13 @@ async def upload_facility_image(
     facility_id: int,
     file: UploadFile = File(...),
     caption: str | None = Form(default=None),
+    provenance_type: str = Form(default="admin_upload"),
+    source_url: str | None = Form(default=None),
+    provider: str | None = Form(default=None),
+    license_name: str | None = Form(default=None),
+    license_url: str | None = Form(default=None),
+    attribution: str | None = Form(default=None),
+    rights_confirmed: bool = Form(default=False),
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ) -> FacilityImageRead:
@@ -192,6 +230,13 @@ async def upload_facility_image(
         content_type=file.content_type,
         data=content,
         caption=caption,
+        provenance_type=provenance_type,
+        source_url=source_url,
+        provider=provider,
+        license_name=license_name,
+        license_url=license_url,
+        attribution=attribution,
+        rights_confirmed=rights_confirmed,
     )
     return FacilityImageRead(**item)
 

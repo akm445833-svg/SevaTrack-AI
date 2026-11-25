@@ -1,0 +1,207 @@
+{
+  "database": "C:\\backend\\scripts\\osm-eight-cities-map.sqlite",
+  "persistent_write": true,
+  "mode": "commit",
+  "source": {
+    "name": "OpenStreetMap (official map API)",
+    "kind": "open_data",
+    "provider": "OpenStreetMap Foundation",
+    "source_type": "openstreetmap",
+    "homepage_url": "https://www.openstreetmap.org",
+    "license_name": "Open Database License (ODbL) 1.0",
+    "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "\u00a9 OpenStreetMap contributors",
+    "api_endpoint": "https://api.openstreetmap.org/api/0.6/map.json",
+    "terms_notes": "Bounded central-city extracts; ODbL attribution required; records remain unverified."
+  },
+  "cities": {
+    "Bengaluru": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 2873,
+            "accepted": 1683,
+            "duplicates": 644,
+            "rejected": 546
+          },
+          "transport_records": 932,
+          "hospital_profiles": 152,
+          "duration_seconds": 82.95
+        }
+      ],
+      "records_before": 0,
+      "records_after": 1625,
+      "bounding_box": [
+        12.955,
+        77.55,
+        13.014999999999999,
+        77.61
+      ]
+    },
+    "Chennai": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 1357,
+            "accepted": 887,
+            "duplicates": 307,
+            "rejected": 163
+          },
+          "transport_records": 369,
+          "hospital_profiles": 210,
+          "duration_seconds": 67.69
+        }
+      ],
+      "records_before": 0,
+      "records_after": 858,
+      "bounding_box": [
+        13.020000000000001,
+        80.21,
+        13.08,
+        80.27
+      ]
+    },
+    "Delhi": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 505,
+            "accepted": 291,
+            "duplicates": 105,
+            "rejected": 109
+          },
+          "transport_records": 169,
+          "hospital_profiles": 38,
+          "duration_seconds": 32.89
+        }
+      ],
+      "records_before": 0,
+      "records_after": 282,
+      "bounding_box": [
+        28.61,
+        77.065,
+        28.67,
+        77.125
+      ]
+    },
+    "Hyderabad": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 848,
+            "accepted": 640,
+            "duplicates": 105,
+            "rejected": 103
+          },
+          "transport_records": 186,
+          "hospital_profiles": 194,
+          "duration_seconds": 54.8
+        }
+      ],
+      "records_before": 0,
+      "records_after": 630,
+      "bounding_box": [
+        17.369999999999997,
+        78.445,
+        17.43,
+        78.505
+      ]
+    },
+    "Kolkata": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 1085,
+            "accepted": 338,
+            "duplicates": 382,
+            "rejected": 365
+          },
+          "transport_records": 156,
+          "hospital_profiles": 65,
+          "duration_seconds": 28.72
+        }
+      ],
+      "records_before": 0,
+      "records_after": 330,
+      "bounding_box": [
+        22.53,
+        88.305,
+        22.590000000000003,
+        88.36500000000001
+      ]
+    },
+    "Lucknow": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "succeeded",
+          "summary": {
+            "total": 265,
+            "accepted": 0,
+            "duplicates": 201,
+            "rejected": 64
+          },
+          "transport_records": 0,
+          "hospital_profiles": 0,
+          "duration_seconds": 5.03
+        }
+      ],
+      "records_before": 200,
+      "records_after": 200,
+      "bounding_box": [
+        26.839999999999996,
+        80.91,
+        26.9,
+        80.97
+      ]
+    },
+    "Mumbai": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "failed",
+          "error": "Official OSM map request failed: Client error '429 Too Many Requests' for url 'https://api.openstreetmap.org/api/0.6/map.json?bbox=72.870000%2C19.055000%2C72.930000%2C19.115000'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+          "duration_seconds": 10.66
+        }
+      ],
+      "records_before": 0,
+      "records_after": 0,
+      "bounding_box": [
+        19.055,
+        72.87,
+        19.115000000000002,
+        72.93
+      ]
+    },
+    "Pune": {
+      "batches": [
+        {
+          "batch": "central-extract",
+          "status": "failed",
+          "error": "Official OSM map request failed: Client error '429 Too Many Requests' for url 'https://api.openstreetmap.org/api/0.6/map.json?bbox=73.820000%2C18.500000%2C73.880000%2C18.560000'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429",
+          "duration_seconds": 11.53
+        }
+      ],
+      "records_before": 0,
+      "records_after": 0,
+      "bounding_box": [
+        18.5,
+        73.82,
+        18.560000000000002,
+        73.88
+      ]
+    }
+  },
+  "started_at": "2026-11-24T17:09:11Z",
+  "finished_at": "2026-11-24T17:14:14Z"
+}

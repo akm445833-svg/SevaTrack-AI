@@ -15,6 +15,7 @@ export function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
+  const [delivery, setDelivery] = useState<string>("not_requested");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -24,17 +25,22 @@ export function RegisterPage() {
         <div className="card-pad mx-auto max-w-lg">
           <h1 className="text-xl font-bold text-slate-900">Account created</h1>
           <p className="mt-2 text-sm text-slate-600">
-            You are signed in. One step remains: verify your email address so you can recover the
-            account later.
+            Verify your email address before signing in to your account.
           </p>
           <div className="mt-4">
-            <InlineNotice tone="warning" icon={BadgeCheck}>
-              <p className="font-semibold">Demo environment: no mail provider is configured.</p>
-              <p className="mt-1">
-                The API returned the one-time verification token directly. Use the button below to
-                confirm the address now.
-              </p>
-            </InlineNotice>
+            {delivery === "unavailable" ? (
+              <InlineNotice tone="warning" icon={BadgeCheck}>
+                <p className="font-semibold">No email was sent: mail delivery is not configured.</p>
+                <p className="mt-1">
+                  The API returned the one-time verification token directly for this demonstration
+                  environment. Use the button below to confirm the address now.
+                </p>
+              </InlineNotice>
+            ) : (
+              <InlineNotice tone="success" icon={BadgeCheck}>
+                <p className="font-semibold">Check your inbox for the verification link.</p>
+              </InlineNotice>
+            )}
           </div>
           <div className="mt-5 flex flex-wrap gap-3">
             <Link
@@ -43,9 +49,6 @@ export function RegisterPage() {
             >
               Verify email now
             </Link>
-            <button type="button" className="btn-secondary" onClick={() => navigate("/dashboard")}>
-              Skip for now
-            </button>
           </div>
         </div>
       </div>
@@ -91,11 +94,25 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       const result = await register({ name: name.trim(), email: email.trim(), password });
-      if (result.verificationToken) {
-        setVerificationToken(result.verificationToken);
-      } else {
-        navigate("/dashboard", { replace: true });
+      if (!result.user.email_verified) {
+        if (result.verificationToken) {
+          setDelivery(result.emailDelivery);
+          setVerificationToken(result.verificationToken);
+          return;
+        }
+        const params = new URLSearchParams({
+          pending: "1",
+          email: result.user.email,
+        });
+        if (result.verificationEmailSent) params.set("sent", "1");
+        if (result.emailDelivery) params.set("delivery", result.emailDelivery);
+        if (result.emailRetryAfterSeconds) {
+          params.set("retry", String(result.emailRetryAfterSeconds));
+        }
+        navigate(`/verify-email?${params.toString()}`, { replace: true });
+        return;
       }
+      navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -141,6 +158,14 @@ export function RegisterPage() {
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {error}
           </div>
+        ) : null}
+        {error?.toLowerCase().includes("account was created") ? (
+          <Link
+            to={`/verify-email?email=${encodeURIComponent(email.trim())}`}
+            className="link mt-3 inline-block text-sm"
+          >
+            Request a new verification link
+          </Link>
         ) : null}
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>

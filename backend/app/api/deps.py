@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import decode_access_token
 from app.database.session import get_db
 from app.models import User
@@ -51,6 +52,11 @@ def get_current_user(
         raise _unauthorised("Invalid authentication token") from exc
     if token_version != user.token_version:
         raise _unauthorised("Session has been revoked, please sign in again")
+    if settings.require_email_verification and user.email_verified_at is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Verify your email address before continuing",
+        )
     return user
 
 
