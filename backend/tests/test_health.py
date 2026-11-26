@@ -19,6 +19,15 @@ def test_health_reports_database_and_models(client):
     assert payload["models"]["status"] == "loaded"
 
 
+def test_health_exposes_schema_revision_and_email_delivery(client):
+    payload = client.get("/health").json()
+    schema = payload["database"]["schema"]
+    assert schema["status"] in {"current", "mismatch", "not_applied", "unavailable"}
+    assert "expected" in schema
+    assert payload["email"]["delivery"] in {"smtp", "unavailable"}
+    assert payload["email"]["provider"] in {"none", "smtp"}
+
+
 def test_openapi_schema_available(client):
     response = client.get("/openapi.json")
     assert response.status_code == 200

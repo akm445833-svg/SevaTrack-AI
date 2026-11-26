@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, india-wide-release-review]
   pull_request:
     branches: [main]
 
@@ -35,8 +35,14 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Validate the Alembic revision graph
+        run: python scripts/check_migrations.py
+
       - name: Apply Alembic migrations to a fresh database
         run: python -m alembic upgrade head
+
+      - name: Confirm the database matches the single migration head
+        run: python scripts/check_migrations.py --database-url sqlite:///./ci.db
 
       - name: Run backend test suite
         run: python -m pytest

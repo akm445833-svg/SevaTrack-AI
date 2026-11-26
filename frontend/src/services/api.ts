@@ -4,7 +4,13 @@ import axios, {
 } from "axios";
 import type { TokenResponse } from "@/types/api";
 
-const DEFAULT_API_BASE_URL = "http://127.0.0.1:8000";
+const LOCAL_API_BASE_URL = "http://127.0.0.1:8000";
+// A production bundle must never point at the visitor's own machine when the
+// Vercel build variable is missing; fall back to the deployed API origin.
+const PRODUCTION_API_BASE_URL = "https://sevatrack-ai.onrender.com";
+const DEFAULT_API_BASE_URL = import.meta.env.PROD
+  ? PRODUCTION_API_BASE_URL
+  : LOCAL_API_BASE_URL;
 
 export function normalizeApiBaseUrl(value: string): string {
   const normalized = value.trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");

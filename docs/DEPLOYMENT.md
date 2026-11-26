@@ -95,11 +95,31 @@ The API health check is `/health`. Interactive docs are disabled in production b
 
 Enable 2-Step Verification on the Google account, create an App Password, and store it only
 in Render's secret environment-variable field. Do not put it in `.env.example`, source control,
-the admin UI, a browser variable or a report. Production startup fails closed if verification
-or SMTP configuration is missing. Verification tokens are never logged or returned by
-production endpoints.
+the admin UI, a browser variable or a report. Verification tokens are never logged or returned
+by production endpoints.
 
-Production validation requires `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`,
+#### Degraded mode: verification required, SMTP not yet configured
+
+Production startup does **not** depend on outbound email. With
+`REQUIRE_EMAIL_VERIFICATION=true` and an incomplete SMTP configuration
+(`EMAIL_PROVIDER=none`, or `smtp` with missing host/sender/Gmail credentials), the API boots
+and reports the truth instead of failing or faking delivery:
+
+- `/health` returns `"email": {"delivery": "unavailable", ...}` and logs a configuration
+  warning at startup.
+- `POST /auth/register` creates the account **unverified** and returns no session tokens,
+  `verification_email_sent=false` and `email_delivery="unavailable"`.
+- `POST /auth/login` still refuses unverified accounts (`403 Verify your email address`).
+- Verification/reset tokens are not exposed, logged or marked delivered. Nothing is ever
+  auto-verified and no message is reported as sent.
+- Existing verified accounts keep working, including JWT, refresh rotation, RBAC, rate
+  limits, lockout and audit logging.
+
+Configure the SMTP secrets to restore signup. A `smtp` provider with host and sender set is
+treated as unavailable while it would send unencrypted, use implicit TLS (port 465) or lack
+Gmail credentials, so a half-finished configuration can never leak credentials or links.
+
+Full delivery requires `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`,
 `SMTP_PORT=587`, `SMTP_USE_TLS=true`, `SMTP_USE_SSL=false`, and non-empty
 `SMTP_USERNAME`/`SMTP_PASSWORD`. Registration, resend and password-reset responses report
 `email_sent`/`verification_email_sent`, `email_delivery` (`sent`, `failed`, `unavailable` or

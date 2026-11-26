@@ -222,7 +222,7 @@ def test_production_requires_https_public_url():
     assert not any("APP_PUBLIC_URL" in error for error in validate_environment(safe).errors)
 
 
-def test_gmail_smtp_configuration_is_validated():
+def test_gmail_smtp_configuration_is_reported_without_blocking_startup():
     unsafe = settings.model_copy(
         update={
             "environment": "production",
@@ -236,11 +236,16 @@ def test_gmail_smtp_configuration_is_validated():
             "smtp_from_email": "noreply@example.com",
         }
     )
-    joined = " ".join(validate_environment(unsafe).errors)
+    report = validate_environment(unsafe)
+    joined = " ".join(report.warnings)
     assert "SMTP_PORT=587" in joined
     assert "SMTP_USERNAME" in joined
     assert "SMTP_PASSWORD" in joined
     assert "SMTP_USE_TLS=true" in joined
+    # Delivery configuration is reported, never fatal: the API must boot and
+    # report email as unavailable instead of accepting unverified signups.
+    assert not any("SMTP" in error for error in report.errors)
+    assert unsafe.email_delivery_ready is False
 
     safe = settings.model_copy(
         update={
@@ -257,3 +262,37 @@ def test_gmail_smtp_configuration_is_validated():
         }
     )
     assert not any("SMTP" in error for error in validate_environment(safe).errors)
+    assert safe.email_delivery_ready is True
+
+
+def test_production_boots_with_verification_required_and_no_smtp():
+    degraded = settings.model_copy(
+        update={
+            "environment": "production",
+            "app_public_url": "https://sevatrack.example.com",
+            "require_email_verification": True,
+            "email_provider": "none",
+        }
+    )
+    report = validate_environment(degraded)
+    assert not any("SMTP" in error for error in report.errors)
+    assert not any("EMAIL_PROVIDER" in error for error in report.errors)
+    assert any(
+        "REQUIRE_EMAIL_VERIFICATION" in warning for warning in report.warnings
+    )
+    assert degraded.email_delivery_ready is False
+
+
+def test_incomplete_smtp_never_marks_delivery_ready():
+    missing_sender = settings.model_copy(
+        update={
+            "environment": "production",
+            "email_provider": "smtp",
+            "smtp_host": "smtp.gmail.com",
+            "smtp_from_email": "",
+        }
+    )
+    report = validate_environment(missing_sender)
+    assert any("SMTP_FROM_EMAIL" in warning for warning in report.warnings)
+    assert not any("SMTP" in error for error in report.errors)
+    assert missing_sender.email_delivery_ready is False

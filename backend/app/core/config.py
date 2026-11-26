@@ -168,6 +168,26 @@ class Settings(BaseSettings):
         )
 
     @property
+    def email_delivery_ready(self) -> bool:
+        """Whether an email can actually be handed to a provider.
+
+        Production requires STARTTLS, so a structurally complete but unencrypted
+        SMTP configuration is reported as unavailable instead of silently used.
+        """
+        if not self.smtp_configured or self.smtp_use_ssl:
+            return False
+        if self.smtp_use_tls and self.smtp_use_ssl:
+            return False
+        if self.is_production and not self.smtp_use_tls:
+            return False
+        if self.smtp_host.strip().lower() == "smtp.gmail.com":
+            if not self.smtp_username.strip() or not self.smtp_password.strip():
+                return False
+            if self.smtp_port != 587:
+                return False
+        return True
+
+    @property
     def smtp_from_header(self) -> str:
         name = self.smtp_from_name.strip()
         address = self.smtp_from_email.strip()

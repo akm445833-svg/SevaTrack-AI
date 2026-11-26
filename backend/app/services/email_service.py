@@ -28,7 +28,7 @@ class EmailDeliveryError(Exception):
 
 def provider_status() -> dict:
     provider = settings.email_provider.strip().lower() or "none"
-    configured = settings.smtp_configured
+    configured = is_configured()
     return {
         "provider": provider,
         "configured": configured,
@@ -38,13 +38,27 @@ def provider_status() -> dict:
         "message": (
             "Email delivery is configured."
             if configured
-            else "Email delivery is not configured; notifications are in-app only."
+            else (
+                "Email delivery is not configured; notifications are in-app only "
+                "and outbound email is never reported as sent."
+                if not settings.smtp_configured
+                else (
+                    "Email delivery is configured but disabled because the SMTP "
+                    "transport is unsafe or incomplete; no message is sent."
+                )
+            )
         ),
     }
 
 
 def is_configured() -> bool:
-    return settings.smtp_configured
+    """True only when a message can actually be delivered.
+
+    A structurally complete SMTP configuration is still treated as unavailable
+    when it would send over an insecure or unsupported transport, so startup and
+    the API report the truth rather than failing a send halfway through.
+    """
+    return settings.email_delivery_ready
 
 
 def send_verification_email(*, to: str, token: str) -> None:
