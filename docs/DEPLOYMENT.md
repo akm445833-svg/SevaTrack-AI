@@ -381,6 +381,7 @@ provider tokens.
 17. Refresh, logout and RBAC still work after a verified user signs in; existing users remain
     able to sign in after migration `0014`.
 18. The Vercel frontend reaches Render `/health` and public API metadata without CORS errors.
+
 ### Safe repeatable production OSM import
 
 The reported 5,362 OSM facilities and 2,340 transport projections came from a disposable local
@@ -413,6 +414,27 @@ routes:
 Run imports off-peak and respect Overpass usage policy and `OSM_USER_AGENT`. The central-city
 extracts are not exhaustive inventories. City coverage and dataset counts must be reported from
 the current database after import, not copied from the disposable report.
+
+#### Resumable tiled imports
+
+A single large Overpass request can time out and lose progress. For bounded city jobs use the
+tiled importer instead, which never attempts a nationwide extract:
+
+- `backend/scripts/import_osm_cities.py --tile-jobs` (or the authenticated admin tile-job
+  endpoints) splits a reviewed bounding box into a fixed grid and processes a limited number of
+  tiles per request.
+- Each completed tile is recorded in a JSON checkpoint written atomically. Re-running the same
+  job resumes from the checkpoint and skips tiles already imported, so a timeout, restart or
+  redeploy does not duplicate rows or restart the city.
+- Dense tiles are subdivided when they exceed the feature cap. Provenance (OSM source, external
+  ID, licence, attribution, unverified status) and idempotency are preserved per feature.
+- Tiles that fail are recorded by index. Use `--retry-failed` (or the admin retry action) to
+  retry only those indices; do not clear the checkpoint to force a full rerun.
+- Keep the per-request time budget and tile cap at their configured defaults unless a measured
+  need justifies changing them, and never queue more than one city job at a time.
+
+Checkpoints and reports are local artefacts: keep them out of git and out of production object
+storage unless the release owner explicitly approves retaining them.
 
 ---
 
