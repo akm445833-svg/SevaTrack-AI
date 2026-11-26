@@ -49,10 +49,11 @@ in the dashboard, never committed.
 | `RATE_LIMIT_ENABLED` | yes | `true` |
 | `STORAGE_BACKEND` | yes | `local` for a demo, `s3` for durable uploads |
 | `GEOCODING_USER_AGENT` | yes | Must identify the deployment; no `example` |
-| `DB_POOL_MODE` | recommended | `null` on serverless (one connection per request) |
+| `DB_POOL_MODE` | recommended | Defaults to `null` on Vercel (one connection per request); set `queue` to override. |
 | `DB_POOL_SIZE` / `DB_POOL_MAX_OVERFLOW` | optional | Defaults `5` / `5`; use `2` / `0` if not using `null` |
 | `TRUST_PROXY_HEADERS` | recommended | `true` (Vercel terminates TLS) |
 | `ENABLE_API_DOCS` | recommended | `false` in production |
+| `VITE_GOOGLE_MAPS_API_KEY` | for maps | Browser key restricted to the deployment referrer; embedded in the bundle at build time. **Not** a server secret. |
 
 Serverless filesystem defaults (only `/tmp` is writable). When `VERCEL=1` the
 application already defaults these paths to `/tmp/sevatrack/...`, so setting
