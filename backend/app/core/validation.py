@@ -124,6 +124,15 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
     elif settings.storage_backend == "s3" and not settings.storage_s3_bucket:
         report.errors.append("STORAGE_S3_BUCKET is required when STORAGE_BACKEND=s3")
 
+    if settings.db_pool_mode.strip().lower() not in {"queue", "null"}:
+        report.errors.append("DB_POOL_MODE must be 'queue' or 'null'")
+    if settings.db_pool_size <= 0 or settings.db_pool_max_overflow < 0:
+        report.errors.append(
+            "DB_POOL_SIZE must be positive and DB_POOL_MAX_OVERFLOW non-negative"
+        )
+    if settings.db_connect_timeout_seconds <= 0:
+        report.errors.append("DB_CONNECT_TIMEOUT_SECONDS must be positive")
+
     # Email delivery availability is an operational concern, not an authentication
     # control. An incomplete SMTP configuration therefore never blocks startup:
     # outbound email is reported as unavailable, one-time links are neither sent

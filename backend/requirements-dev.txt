@@ -1,0 +1,6 @@
+# Development and CI dependencies. Production installs use requirements.txt,
+# which must stay limited to what the API needs at runtime (Vercel enforces a
+# 500 MB uncompressed Python bundle limit).
+-r requirements.txt
+pytest==8.3.4
+pytest-cov==6.0.0

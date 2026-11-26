@@ -5,16 +5,19 @@ import axios, {
 import type { TokenResponse } from "@/types/api";
 
 const LOCAL_API_BASE_URL = "http://127.0.0.1:8000";
-// A production bundle must never point at the visitor's own machine when the
-// Vercel build variable is missing; fall back to the deployed API origin.
-const PRODUCTION_API_BASE_URL = "https://sevatrack-ai.onrender.com";
+// Production is served from the same Vercel deployment as the API (the
+// top-level rewrite sends /api/* and /health to the FastAPI service), so a
+// relative URL is correct and avoids CORS entirely. Local development still
+// targets uvicorn on 127.0.0.1:8000.
+const PRODUCTION_API_BASE_URL = "";
 const DEFAULT_API_BASE_URL = import.meta.env.PROD
   ? PRODUCTION_API_BASE_URL
   : LOCAL_API_BASE_URL;
 
 export function normalizeApiBaseUrl(value: string): string {
   const normalized = value.trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
-  return normalized || DEFAULT_API_BASE_URL;
+  if (normalized) return normalized;
+  return import.meta.env.PROD ? PRODUCTION_API_BASE_URL : LOCAL_API_BASE_URL;
 }
 
 const rawBase = (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL).trim();
@@ -126,7 +129,8 @@ export function extractErrorMessage(error: unknown): string {
       return "The request timed out. Please try again.";
     }
     if (!axiosError.response) {
-      return `Cannot reach the SevaTrack API at ${API_BASE_URL}. Is the backend running?`;
+      const target = API_BASE_URL || window.location.origin;
+      return `Cannot reach the SevaTrack API at ${target}. Is the backend running?`;
     }
     return `Request failed with status ${axiosError.response.status}.`;
   }

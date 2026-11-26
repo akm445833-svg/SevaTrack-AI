@@ -1,11 +1,12 @@
 # Deployment
 
-SevaTrack AI is prepared for GitHub → Render (FastAPI) + Neon (PostgreSQL) + Vercel
-(React/Vite). This release is locally verified and **not claimed live**. Normal code
+SevaTrack AI deploys as a **single Vercel project** (React/Vite frontend + FastAPI backend
+as two Vercel Services) backed by Neon PostgreSQL. The Render blueprint is retained for
+rollback only. This release is locally verified and **not claimed live**. Normal code
 push/application deployment was authorised, but production migrations and production data
-changes were explicitly excluded. Render's start command is now plain Uvicorn and the
-blueprint disables auto-deploy, so a push cannot apply a production migration by itself.
-Migrations are a separate, explicitly authorised step.
+changes were explicitly excluded. The Vercel build runs no migration, so a push cannot apply
+a production migration by itself. Migrations are a separate, explicitly authorised step.
+See [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) for the current runbook.
 
 ### Current read-only production check (25 November 2026)
 
@@ -25,11 +26,12 @@ the data-source, healthcare, transport and photo modules.
 
 | Component | Platform | Configuration |
 | --- | --- | --- |
-| Frontend | Vercel | `frontend/`, `npm run build`, output `dist`, SPA rewrite to `index.html`. |
-| API | Render web service | `backend/`, build with `requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Migrations are a separate authorised job. |
+| Frontend | Vercel service `frontend` | `frontend/`, Vite build, output `dist`, SPA rewrite to `index.html`. |
+| API | Vercel service `backend` | `backend/`, FastAPI entrypoint `index.py`, `requirements.txt`. Migrations are a separate authorised job. |
 | Database | Neon PostgreSQL | `DATABASE_URL` with TLS (`?sslmode=require`). |
-| Media | S3-compatible bucket (recommended) or local disk | `STORAGE_BACKEND`, `STORAGE_S3_*`. |
+| Media | S3-compatible bucket (recommended) or local `/tmp` | `STORAGE_BACKEND`, `STORAGE_S3_*`. |
 | Source control | GitHub | Push only after review; CI runs tests/build. |
+| Rollback only | Render web service | `render.yaml`, plain Uvicorn; not the current target. |
 
 The API health check is `/health`. Interactive docs are disabled in production by
 `ENABLE_API_DOCS=false`.
@@ -300,20 +302,22 @@ labelled `synthetic_demo`/`unverified`. `seed_database.py --reset` refuses to ru
 
 ---
 
-## 6. Vercel (frontend)
+## 6. Vercel (single project: frontend + API)
 
-1. Import the repository, set the root directory to `frontend/`.
-2. Build command `npm run build`, output `dist` (already in `vercel.json`).
-3. Set `VITE_API_BASE_URL` to the Render API origin if the frontend build reads it.
-   Check `frontend/src/services/api.ts` for the exact variable used in this revision.
-4. Set `API`-side `CORS_ORIGINS` and `APP_PUBLIC_URL` to the Vercel origin.
+1. Import the repository and leave the **root directory empty**; `vercel.json` declares the
+   `frontend` and `backend` services. Do not set the root to `frontend/` or `backend/`.
+2. The frontend service builds with Vite and outputs `dist`. The backend service uses
+   `backend/index.py` (FastAPI) and `backend/requirements.txt`.
+3. Do **not** set `VITE_API_BASE_URL`: the production bundle calls the same origin, and the
+   top-level rewrite sends `/api/*` and `/health` to the backend.
+4. Set `CORS_ORIGINS` and `APP_PUBLIC_URL` to the deployment origin.
 5. Set `VITE_GOOGLE_MAPS_API_KEY` to the restricted browser key. It is embedded in the
    bundle; never put SMTP/database/JWT secrets in `VITE_*` variables.
 6. Verify:
    - SPA deep links (`/healthcare`, `/transport`, `/search`, `/admin/sources`) load
      directly (rewrite to `index.html`);
    - security headers from `vercel.json` are present;
-   - search and admin calls reach the API without CORS errors;
+   - search and admin calls reach `/api/v1/...` on the same origin without CORS errors;
    - Street View shows imagery only after Google reports it available and reports unavailable
      locations without rendering a panorama.
 
@@ -380,7 +384,8 @@ provider tokens.
     configured, and the user can then log in.
 17. Refresh, logout and RBAC still work after a verified user signs in; existing users remain
     able to sign in after migration `0014`.
-18. The Vercel frontend reaches Render `/health` and public API metadata without CORS errors.
+18. The same-origin `/health` and public API metadata respond on the Vercel deployment without
+    CORS errors.
 
 ### Safe repeatable production OSM import
 
