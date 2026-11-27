@@ -5,28 +5,40 @@ import axios, {
 import type { TokenResponse } from "@/types/api";
 
 const LOCAL_API_BASE_URL = "http://127.0.0.1:8000";
-// Production is served from the same Vercel deployment as the API (the
-// top-level rewrite sends /api/* and /health to the FastAPI service), so a
-// relative URL is correct and avoids CORS entirely. Local development still
-// targets uvicorn on 127.0.0.1:8000.
-const PRODUCTION_API_BASE_URL = "";
-const DEFAULT_API_BASE_URL = import.meta.env.PROD
-  ? PRODUCTION_API_BASE_URL
-  : LOCAL_API_BASE_URL;
+// Default production behaviour is same-origin: the top-level Vercel rewrite
+// sends /api/* and /health to the FastAPI service, so a relative URL avoids
+// CORS entirely. When the frontend and API are deployed separately (Vercel
+// frontend + Render backend), set VITE_API_BASE_URL to the API origin at build
+// time and it takes precedence. A loopback URL is never shipped to production.
+const SAME_ORIGIN_API_BASE_URL = "";
+
+function normalizeConfiguredUrl(value: string): string {
+  return value.trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+}
+
+function isLoopbackUrl(value: string): boolean {
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(value);
+}
+
+export function productionApiBaseUrl(value: string): string {
+  const normalized = normalizeConfiguredUrl(value);
+  if (!normalized || isLoopbackUrl(normalized)) return SAME_ORIGIN_API_BASE_URL;
+  return normalized;
+}
 
 export function normalizeApiBaseUrl(
   value: string,
   isProduction = import.meta.env.PROD,
 ): string {
-  if (isProduction) return PRODUCTION_API_BASE_URL;
-  const normalized = value.trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+  if (isProduction) return productionApiBaseUrl(value);
+  const normalized = normalizeConfiguredUrl(value);
   if (normalized) return normalized;
   return LOCAL_API_BASE_URL;
 }
 
 const rawBase = import.meta.env.PROD
-  ? PRODUCTION_API_BASE_URL
-  : (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL).trim();
+  ? (import.meta.env.VITE_API_BASE_URL ?? "")
+  : (import.meta.env.VITE_API_BASE_URL ?? LOCAL_API_BASE_URL).trim();
 export const API_BASE_URL = normalizeApiBaseUrl(rawBase);
 
 export const TOKEN_KEY = "sevatrack.token";

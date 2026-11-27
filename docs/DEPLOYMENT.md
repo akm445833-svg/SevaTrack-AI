@@ -310,9 +310,12 @@ labelled `synthetic_demo`/`unverified`. `seed_database.py --reset` refuses to ru
 2. The frontend service builds with Vite and outputs `dist`. The backend service uses
    `app.main:app` and `backend/requirements.txt`; `backend/index.py` remains a compatible
    fallback but is not referenced by the service configuration.
-3. Do **not** set `VITE_API_BASE_URL`: the production bundle calls the same origin, and the
-   top-level rewrites send `/api`, `/api/*`, `/health`, `/docs`, `/redoc`, and `/openapi.json`
-   to the backend.
+3. Leave `VITE_API_BASE_URL` unset for the single Vercel project: the production bundle calls
+   the same origin, and the top-level rewrites send `/api`, `/api/*`, `/health`, `/docs`,
+   `/redoc`, and `/openapi.json` to the backend. For the split deployment (Vercel frontend +
+   Render backend) set `VITE_API_BASE_URL=https://<render-service>.onrender.com` (no trailing
+   slash) in the Vercel build environment; it takes precedence and is embedded in `dist/`.
+   A loopback value is ignored in production builds.
 4. Set `CORS_ORIGINS` and `APP_PUBLIC_URL` to the deployment origin.
 5. Set `VITE_GOOGLE_MAPS_API_KEY` to the restricted browser key. It is embedded in the
    bundle; never put SMTP/database/JWT secrets in `VITE_*` variables.

@@ -127,7 +127,7 @@ relying on new-user registration.
 | `VITE_MAP_TILE_URL` | Optional frontend feature | Custom map tile URL template; otherwise OpenStreetMap tiles are used. |
 | `VITE_MAP_TILE_ATTRIBUTION` | Optional frontend feature | Attribution HTML for the configured tile provider. |
 | `VITE_MAP_PROVIDER_LABEL` | Optional frontend feature | Display label for the configured tile provider. |
-| `VITE_API_BASE_URL` | Local development only | Optional API origin for local development. Do not set it in Vercel; production ignores it and uses same-origin relative URLs. |
+| `VITE_API_BASE_URL` | Split deployments only | Optional API origin. Leave unset for the single Vercel Services project (same-origin `/api/v1` calls). Set it to the API origin, e.g. `https://sevatrack-ai.onrender.com`, only when the frontend is deployed separately from the backend. A loopback URL is ignored in a production build. |
 
 Storage-related settings also available in the code are `STORAGE_LOCAL_DIR`,
 `COMPLAINTS_UPLOAD_DIR`, and `OSM_CHECKPOINT_DIR`. On Vercel, their defaults
