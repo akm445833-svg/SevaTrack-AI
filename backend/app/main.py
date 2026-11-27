@@ -36,10 +36,12 @@ from app.core.config import settings
 from app.core.logging import configure_logging
 from app.core.rate_limit import RateLimitMiddleware
 from app.core.validation import validate_environment
+from app.database.schema import current_revision
 from app.database.session import engine, init_db
 from app.ml.model_store import ModelUnavailableError, model_store
 from app.services.auth_service import AuthError
 from app.services.complaint_service import ComplaintError
+from app.services.email_service import provider_status as email_provider_status
 from app.services.facility_image_service import FacilityImageError
 from app.services.healthcare_service import HealthcareError
 from app.services.import_service import ImportRequestError
@@ -66,6 +68,26 @@ async def lifespan(app: FastAPI):
             "Unsafe production configuration: " + "; ".join(report.errors)
         )
     init_db()
+    schema = current_revision()
+    if schema["status"] == "current":
+        logger.info("Database schema revision: %s", schema["revision"])
+    elif schema["status"] == "not_applied":
+        logger.warning(
+            "Database has no Alembic revision stamped; run the authorised release "
+            "migration step (python -m alembic upgrade head) before serving traffic"
+        )
+    elif schema["status"] == "mismatch":
+        logger.error(
+            "Database schema revision %s does not match this release (%s); apply the "
+            "verified migration step with this exact commit before serving traffic",
+            schema["revision"],
+            schema["expected"],
+        )
+    else:
+        logger.warning(
+            "Database schema revision is unknown to this release: %s",
+            schema.get("error") or "alembic_version is unreadable",
+        )
     if model_store.is_available():
         summary = model_store.summary() or {}
         logger.info("Prediction models loaded: version=%s", summary.get("version", "unknown"))
@@ -254,16 +276,22 @@ def health() -> dict:
 
     models_available = model_store.is_available()
     models_summary = model_store.summary() or {}
+    schema = current_revision()
     status = "healthy" if database_ok and models_available else "degraded"
     payload = {
         "status": status,
         "version": settings.version,
         "environment": settings.environment,
-        "database": {"status": "connected" if database_ok else "error", "error": database_error},
+        "database": {
+            "status": "connected" if database_ok else "error",
+            "error": database_error,
+            "schema": schema,
+        },
         "models": {
             "status": "loaded" if models_available else "unavailable",
             "version": models_summary.get("version"),
             "error": model_store.error,
         },
+        "email": email_provider_status(),
     }
     return payload

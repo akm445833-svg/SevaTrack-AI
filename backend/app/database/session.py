@@ -7,6 +7,7 @@ from collections.abc import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.models.base import Base
@@ -31,10 +32,18 @@ if IS_SQLITE:
 else:
     engine_kwargs.update(
         pool_pre_ping=True,
-        pool_size=5,
-        max_overflow=5,
-        pool_recycle=300,
+        connect_args={"connect_timeout": settings.db_connect_timeout_seconds},
     )
+    if settings.db_pool_mode.strip().lower() == "null":
+        # Serverless: one short-lived connection per request avoids exhausting
+        # PostgreSQL's connection limit across many function instances.
+        engine_kwargs["poolclass"] = NullPool
+    else:
+        engine_kwargs.update(
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_pool_max_overflow,
+            pool_recycle=settings.db_pool_recycle_seconds,
+        )
 
 engine: Engine = create_engine(DATABASE_URL, **engine_kwargs)
 

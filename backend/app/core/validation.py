@@ -124,6 +124,20 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
     elif settings.storage_backend == "s3" and not settings.storage_s3_bucket:
         report.errors.append("STORAGE_S3_BUCKET is required when STORAGE_BACKEND=s3")
 
+    if settings.db_pool_mode.strip().lower() not in {"queue", "null"}:
+        report.errors.append("DB_POOL_MODE must be 'queue' or 'null'")
+    if settings.db_pool_size <= 0 or settings.db_pool_max_overflow < 0:
+        report.errors.append(
+            "DB_POOL_SIZE must be positive and DB_POOL_MAX_OVERFLOW non-negative"
+        )
+    if settings.db_connect_timeout_seconds <= 0:
+        report.errors.append("DB_CONNECT_TIMEOUT_SECONDS must be positive")
+
+    # Email delivery availability is an operational concern, not an authentication
+    # control. An incomplete SMTP configuration therefore never blocks startup:
+    # outbound email is reported as unavailable, one-time links are neither sent
+    # nor exposed, and unverified accounts stay unverified. Genuine configuration
+    # errors (an unknown provider, an out-of-range port) still fail closed.
     provider = settings.email_provider.strip().lower()
     if provider not in SUPPORTED_EMAIL_PROVIDERS:
         report.errors.append(
@@ -139,17 +153,23 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
             if not value.strip()
         ]
         if missing:
-            problem(
-                "EMAIL_PROVIDER=smtp requires " + ", ".join(missing)
+            report.warnings.append(
+                "EMAIL_PROVIDER=smtp is missing "
+                + ", ".join(missing)
+                + "; email delivery stays unavailable until it is configured. "
+                "Signups are still created unverified and no message is reported as sent."
             )
         if not 0 < settings.smtp_port <= 65535:
-            problem("SMTP_PORT must be between 1 and 65535")
+            report.errors.append("SMTP_PORT must be between 1 and 65535")
         if settings.smtp_use_tls and settings.smtp_use_ssl:
-            problem("SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled")
+            report.warnings.append(
+                "SMTP_USE_TLS and SMTP_USE_SSL cannot both be enabled; email "
+                "delivery is disabled until one is chosen"
+            )
         if production and settings.smtp_configured and not settings.smtp_use_tls:
-            report.errors.append(
-                "SMTP_USE_TLS must be true in production; credentials and links "
-                "must not cross the network in clear text"
+            report.warnings.append(
+                "SMTP_USE_TLS must be true in production; email delivery is "
+                "disabled so credentials and links never cross the network in clear text"
             )
         if settings.smtp_host.strip().lower() == "smtp.gmail.com":
             missing_auth = [
@@ -161,18 +181,19 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
                 if not value.strip()
             ]
             if missing_auth:
-                problem(
+                report.warnings.append(
                     "Gmail SMTP requires " + ", ".join(missing_auth)
-                    + " configured as secret environment variables"
+                    + "; email delivery stays unavailable until those Render secrets exist"
                 )
             if settings.smtp_port != 587:
-                problem(
+                report.warnings.append(
                     "Gmail SMTP requires SMTP_PORT=587 (STARTTLS submission); "
-                    "implicit TLS on port 465 is not supported"
+                    "implicit TLS on port 465 is not supported, so email delivery is disabled"
                 )
             if not settings.smtp_use_tls or settings.smtp_use_ssl:
-                problem(
-                    "Gmail SMTP requires SMTP_USE_TLS=true and SMTP_USE_SSL=false"
+                report.warnings.append(
+                    "Gmail SMTP requires SMTP_USE_TLS=true and SMTP_USE_SSL=false; "
+                    "email delivery is disabled until both match"
                 )
     else:
         report.warnings.append(
@@ -213,8 +234,9 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
             "EMAIL_VERIFICATION_RATE_LIMIT_PER_MINUTE must be positive"
         )
     if production and settings.smtp_configured and settings.smtp_use_ssl:
-        report.errors.append(
-            "Gmail SMTP must use STARTTLS; SMTP_USE_SSL is unsupported"
+        report.warnings.append(
+            "SMTP_USE_SSL is unsupported; email delivery is disabled until "
+            "STARTTLS (SMTP_USE_TLS=true, SMTP_USE_SSL=false) is configured"
         )
 
     if production and not settings.rate_limit_enabled:
@@ -232,10 +254,11 @@ def validate_environment(settings: Settings) -> EnvironmentReport:
             "EXPOSE_AUTH_TOKENS is ignored outside development; configure an email "
             "provider before relying on verification or reset links"
         )
-    if settings.require_email_verification and not settings.smtp_configured:
-        problem(
-            "REQUIRE_EMAIL_VERIFICATION is on but SMTP is not configured; "
-            "verification links cannot be delivered"
+    if settings.require_email_verification and not settings.email_delivery_ready:
+        report.warnings.append(
+            "REQUIRE_EMAIL_VERIFICATION is on but email delivery is not configured; "
+            "new signups stay unverified (never auto-verified) until SMTP is "
+            "configured, existing verified accounts can still sign in"
         )
     if settings.access_token_expire_minutes > 1440:
         report.warnings.append("ACCESS_TOKEN_EXPIRE_MINUTES is longer than 24 hours")

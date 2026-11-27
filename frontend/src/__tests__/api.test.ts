@@ -24,6 +24,31 @@ describe("normalizeApiBaseUrl", () => {
   it("falls back to the local API for a blank value", () => {
     expect(normalizeApiBaseUrl("  ")).toBe("http://127.0.0.1:8000");
   });
+
+  it("uses the same-origin API in production when nothing is configured", () => {
+    expect(normalizeApiBaseUrl("", true)).toBe("");
+    expect(normalizeApiBaseUrl("   ", true)).toBe("");
+  });
+
+  it("uses a configured production API origin (Vercel frontend + Render backend)", () => {
+    expect(normalizeApiBaseUrl("https://sevatrack-ai.onrender.com", true)).toBe(
+      "https://sevatrack-ai.onrender.com",
+    );
+    expect(normalizeApiBaseUrl("https://sevatrack-ai.onrender.com/api/v1/", true)).toBe(
+      "https://sevatrack-ai.onrender.com",
+    );
+  });
+
+  it("never ships a loopback API origin to production", () => {
+    expect(normalizeApiBaseUrl("http://127.0.0.1:8000", true)).toBe("");
+    expect(normalizeApiBaseUrl("http://localhost:5173", true)).toBe("");
+  });
+
+  it("allows a configured API origin for local development", () => {
+    expect(normalizeApiBaseUrl("https://api.example.com", false)).toBe(
+      "https://api.example.com",
+    );
+  });
 });
 
 describe("extractErrorMessage", () => {

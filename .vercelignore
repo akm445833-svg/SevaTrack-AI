@@ -1,0 +1,16 @@
+# Keep the Vercel upload and Python bundle small. Runtime code lives in
+# backend/ and frontend/; datasets, slides and local artefacts are not needed.
+# Root-anchored patterns only: backend/app/ml is imported at runtime and must
+# stay in the bundle.
+/ml/
+/presentation/
+/docs/
+/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/*.log
+/backend/tests/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/e2e/

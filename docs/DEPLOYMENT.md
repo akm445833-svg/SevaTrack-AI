@@ -1,11 +1,12 @@
 # Deployment
 
-SevaTrack AI is prepared for GitHub → Render (FastAPI) + Neon (PostgreSQL) + Vercel
-(React/Vite). This release is locally verified and **not claimed live**. Normal code
+SevaTrack AI deploys as a **single Vercel project** (React/Vite frontend + FastAPI backend
+as two Vercel Services) backed by Neon PostgreSQL. The Render blueprint is retained for
+rollback only. This release is locally verified and **not claimed live**. Normal code
 push/application deployment was authorised, but production migrations and production data
-changes were explicitly excluded. Render's start command is now plain Uvicorn and the
-blueprint disables auto-deploy, so a push cannot apply a production migration by itself.
-Migrations are a separate, explicitly authorised step.
+changes were explicitly excluded. The Vercel build runs no migration, so a push cannot apply
+a production migration by itself. Migrations are a separate, explicitly authorised step.
+See [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) for the current runbook.
 
 ### Current read-only production check (25 November 2026)
 
@@ -15,8 +16,9 @@ the API host is reachable but does **not** verify the release described here; do
 modules are live until the correct revision is deployed and both metadata routes pass. No
 production writes, migrations or deployment were performed.
 
-The existing deployment configuration (`render.yaml`, `frontend/vercel.json`,
-`.github/workflows/ci.yml`) is preserved. This document adds the Phase-A requirements for
+The existing deployment configuration (`render.yaml`,
+`.github/workflows/ci.yml`) is preserved; frontend routing and headers now live
+in the root `vercel.json`. This document adds the Phase-A requirements for
 the data-source, healthcare, transport and photo modules.
 
 ---
@@ -25,11 +27,12 @@ the data-source, healthcare, transport and photo modules.
 
 | Component | Platform | Configuration |
 | --- | --- | --- |
-| Frontend | Vercel | `frontend/`, `npm run build`, output `dist`, SPA rewrite to `index.html`. |
-| API | Render web service | `backend/`, build with `requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Migrations are a separate authorised job. |
+| Frontend | Vercel service `frontend` | `frontend/`, Vite build, output `dist`, SPA rewrite to `index.html`. |
+| API | Vercel service `sevatrack-ai-api` | `backend/`, FastAPI entrypoint `app.main:app`, `requirements.txt`. Migrations are a separate authorised job. |
 | Database | Neon PostgreSQL | `DATABASE_URL` with TLS (`?sslmode=require`). |
-| Media | S3-compatible bucket (recommended) or local disk | `STORAGE_BACKEND`, `STORAGE_S3_*`. |
+| Media | S3-compatible bucket (recommended) or local `/tmp` | `STORAGE_BACKEND`, `STORAGE_S3_*`. |
 | Source control | GitHub | Push only after review; CI runs tests/build. |
+| Rollback only | Render web service | `render.yaml`, plain Uvicorn; not the current target. |
 
 The API health check is `/health`. Interactive docs are disabled in production by
 `ENABLE_API_DOCS=false`.
@@ -95,11 +98,31 @@ The API health check is `/health`. Interactive docs are disabled in production b
 
 Enable 2-Step Verification on the Google account, create an App Password, and store it only
 in Render's secret environment-variable field. Do not put it in `.env.example`, source control,
-the admin UI, a browser variable or a report. Production startup fails closed if verification
-or SMTP configuration is missing. Verification tokens are never logged or returned by
-production endpoints.
+the admin UI, a browser variable or a report. Verification tokens are never logged or returned
+by production endpoints.
 
-Production validation requires `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`,
+#### Degraded mode: verification required, SMTP not yet configured
+
+Production startup does **not** depend on outbound email. With
+`REQUIRE_EMAIL_VERIFICATION=true` and an incomplete SMTP configuration
+(`EMAIL_PROVIDER=none`, or `smtp` with missing host/sender/Gmail credentials), the API boots
+and reports the truth instead of failing or faking delivery:
+
+- `/health` returns `"email": {"delivery": "unavailable", ...}` and logs a configuration
+  warning at startup.
+- `POST /auth/register` creates the account **unverified** and returns no session tokens,
+  `verification_email_sent=false` and `email_delivery="unavailable"`.
+- `POST /auth/login` still refuses unverified accounts (`403 Verify your email address`).
+- Verification/reset tokens are not exposed, logged or marked delivered. Nothing is ever
+  auto-verified and no message is reported as sent.
+- Existing verified accounts keep working, including JWT, refresh rotation, RBAC, rate
+  limits, lockout and audit logging.
+
+Configure the SMTP secrets to restore signup. A `smtp` provider with host and sender set is
+treated as unavailable while it would send unencrypted, use implicit TLS (port 465) or lack
+Gmail credentials, so a half-finished configuration can never leak credentials or links.
+
+Full delivery requires `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`,
 `SMTP_PORT=587`, `SMTP_USE_TLS=true`, `SMTP_USE_SSL=false`, and non-empty
 `SMTP_USERNAME`/`SMTP_PASSWORD`. Registration, resend and password-reset responses report
 `email_sent`/`verification_email_sent`, `email_delivery` (`sent`, `failed`, `unavailable` or
@@ -280,20 +303,27 @@ labelled `synthetic_demo`/`unverified`. `seed_database.py --reset` refuses to ru
 
 ---
 
-## 6. Vercel (frontend)
+## 6. Vercel (single project: frontend + API)
 
-1. Import the repository, set the root directory to `frontend/`.
-2. Build command `npm run build`, output `dist` (already in `vercel.json`).
-3. Set `VITE_API_BASE_URL` to the Render API origin if the frontend build reads it.
-   Check `frontend/src/services/api.ts` for the exact variable used in this revision.
-4. Set `API`-side `CORS_ORIGINS` and `APP_PUBLIC_URL` to the Vercel origin.
+1. Import the repository and leave the **root directory empty**; `vercel.json` declares the
+   `frontend` and `sevatrack-ai-api` services. Do not set the root to `frontend/` or `backend/`.
+2. The frontend service builds with Vite and outputs `dist`. The backend service uses
+   `app.main:app` and `backend/requirements.txt`; `backend/index.py` remains a compatible
+   fallback but is not referenced by the service configuration.
+3. Leave `VITE_API_BASE_URL` unset for the single Vercel project: the production bundle calls
+   the same origin, and the top-level rewrites send `/api`, `/api/*`, `/health`, `/docs`,
+   `/redoc`, and `/openapi.json` to the backend. For the split deployment (Vercel frontend +
+   Render backend) set `VITE_API_BASE_URL=https://<render-service>.onrender.com` (no trailing
+   slash) in the Vercel build environment; it takes precedence and is embedded in `dist/`.
+   A loopback value is ignored in production builds.
+4. Set `CORS_ORIGINS` and `APP_PUBLIC_URL` to the deployment origin.
 5. Set `VITE_GOOGLE_MAPS_API_KEY` to the restricted browser key. It is embedded in the
    bundle; never put SMTP/database/JWT secrets in `VITE_*` variables.
 6. Verify:
    - SPA deep links (`/healthcare`, `/transport`, `/search`, `/admin/sources`) load
      directly (rewrite to `index.html`);
    - security headers from `vercel.json` are present;
-   - search and admin calls reach the API without CORS errors;
+   - search and admin calls reach `/api/v1/...` on the same origin without CORS errors;
    - Street View shows imagery only after Google reports it available and reports unavailable
      locations without rendering a panorama.
 
@@ -360,7 +390,9 @@ provider tokens.
     configured, and the user can then log in.
 17. Refresh, logout and RBAC still work after a verified user signs in; existing users remain
     able to sign in after migration `0014`.
-18. The Vercel frontend reaches Render `/health` and public API metadata without CORS errors.
+18. The same-origin `/health` and public API metadata respond on the Vercel deployment without
+    CORS errors.
+
 ### Safe repeatable production OSM import
 
 The reported 5,362 OSM facilities and 2,340 transport projections came from a disposable local
@@ -393,6 +425,27 @@ routes:
 Run imports off-peak and respect Overpass usage policy and `OSM_USER_AGENT`. The central-city
 extracts are not exhaustive inventories. City coverage and dataset counts must be reported from
 the current database after import, not copied from the disposable report.
+
+#### Resumable tiled imports
+
+A single large Overpass request can time out and lose progress. For bounded city jobs use the
+tiled importer instead, which never attempts a nationwide extract:
+
+- `backend/scripts/import_osm_cities.py --tile-jobs` (or the authenticated admin tile-job
+  endpoints) splits a reviewed bounding box into a fixed grid and processes a limited number of
+  tiles per request.
+- Each completed tile is recorded in a JSON checkpoint written atomically. Re-running the same
+  job resumes from the checkpoint and skips tiles already imported, so a timeout, restart or
+  redeploy does not duplicate rows or restart the city.
+- Dense tiles are subdivided when they exceed the feature cap. Provenance (OSM source, external
+  ID, licence, attribution, unverified status) and idempotency are preserved per feature.
+- Tiles that fail are recorded by index. Use `--retry-failed` (or the admin retry action) to
+  retry only those indices; do not clear the checkpoint to force a full rerun.
+- Keep the per-request time budget and tile cap at their configured defaults unless a measured
+  need justifies changing them, and never queue more than one city job at a time.
+
+Checkpoints and reports are local artefacts: keep them out of git and out of production object
+storage unless the release owner explicitly approves retaining them.
 
 ---
 

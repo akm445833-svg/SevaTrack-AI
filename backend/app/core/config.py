@@ -1,4 +1,5 @@
 """Application configuration loaded from environment variables / .env files."""
+import os
 from functools import lru_cache
 from pathlib import Path
 
@@ -6,6 +7,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 PROJECT_DIR = BACKEND_DIR.parent
+
+# Vercel sets VERCEL=1 in both the build and the function runtime. Only /tmp is
+# writable there, so file-backed defaults must not point inside the bundle.
+ON_VERCEL = bool(os.environ.get("VERCEL"))
+EPHEMERAL_DIR = Path("/tmp/sevatrack") if ON_VERCEL else BACKEND_DIR
 
 
 class Settings(BaseSettings):
@@ -25,6 +31,16 @@ class Settings(BaseSettings):
 
     database_url: str = f"sqlite:///{BACKEND_DIR / 'sevatrack.db'}"
     sql_echo: bool = False
+
+    # Database connection pooling. Serverless platforms (Vercel) should use a
+    # small pool or DB_POOL_MODE=null so concurrent function instances do not
+    # exhaust PostgreSQL's connection limit. A pooled Neon endpoint (a
+    # "-pooler" host) pairs well with DB_POOL_MODE=null.
+    db_pool_mode: str = "null" if ON_VERCEL else "queue"  # queue | null
+    db_pool_size: int = 5
+    db_pool_max_overflow: int = 5
+    db_pool_recycle_seconds: int = 300
+    db_connect_timeout_seconds: int = 10
 
     secret_key: str = "dev-only-change-me-2b4f1e6a9c8d7e5f3a1b0c2d4e6f8a9b"
     jwt_algorithm: str = "HS256"
@@ -83,7 +99,7 @@ class Settings(BaseSettings):
     # Resumable tiled imports. Each request processes a bounded number of tiles
     # within a wall-clock budget, persists progress to disk, and never accepts a
     # nationwide extract. Dense tiles are subdivided instead of being abandoned.
-    osm_checkpoint_dir: str = str(BACKEND_DIR / "import_checkpoints")
+    osm_checkpoint_dir: str = str(EPHEMERAL_DIR / "import_checkpoints")
     osm_tile_default_degrees: float = 0.10
     osm_tile_min_degrees: float = 0.01
     osm_tile_max_degrees: float = 0.50
@@ -116,7 +132,7 @@ class Settings(BaseSettings):
     reliability_weights: str = "0.40,0.25,0.20,0.15"
 
     # Citizen complaint intake. Uploads live outside any public/static directory.
-    complaints_upload_dir: str = str(BACKEND_DIR / "uploads" / "complaints")
+    complaints_upload_dir: str = str(EPHEMERAL_DIR / "uploads" / "complaints")
     complaint_max_attachments: int = 3
     complaint_attachment_max_bytes: int = 5 * 1024 * 1024
     complaint_rate_limit_per_hour: int = 5
@@ -126,7 +142,7 @@ class Settings(BaseSettings):
     # object storage is selected with STORAGE_BACKEND=s3 and never serves files
     # through a public static mount.
     storage_backend: str = "local"
-    storage_local_dir: str = str(BACKEND_DIR / "uploads")
+    storage_local_dir: str = str(EPHEMERAL_DIR / "uploads")
     storage_s3_bucket: str = ""
     storage_s3_prefix: str = "sevatrack"
     storage_s3_region: str = ""
@@ -166,6 +182,26 @@ class Settings(BaseSettings):
             and bool(self.smtp_host.strip())
             and bool(self.smtp_from_email.strip())
         )
+
+    @property
+    def email_delivery_ready(self) -> bool:
+        """Whether an email can actually be handed to a provider.
+
+        Production requires STARTTLS, so a structurally complete but unencrypted
+        SMTP configuration is reported as unavailable instead of silently used.
+        """
+        if not self.smtp_configured or self.smtp_use_ssl:
+            return False
+        if self.smtp_use_tls and self.smtp_use_ssl:
+            return False
+        if self.is_production and not self.smtp_use_tls:
+            return False
+        if self.smtp_host.strip().lower() == "smtp.gmail.com":
+            if not self.smtp_username.strip() or not self.smtp_password.strip():
+                return False
+            if self.smtp_port != 587:
+                return False
+        return True
 
     @property
     def smtp_from_header(self) -> str:
