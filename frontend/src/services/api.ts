@@ -14,13 +14,19 @@ const DEFAULT_API_BASE_URL = import.meta.env.PROD
   ? PRODUCTION_API_BASE_URL
   : LOCAL_API_BASE_URL;
 
-export function normalizeApiBaseUrl(value: string): string {
+export function normalizeApiBaseUrl(
+  value: string,
+  isProduction = import.meta.env.PROD,
+): string {
+  if (isProduction) return PRODUCTION_API_BASE_URL;
   const normalized = value.trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
   if (normalized) return normalized;
-  return import.meta.env.PROD ? PRODUCTION_API_BASE_URL : LOCAL_API_BASE_URL;
+  return LOCAL_API_BASE_URL;
 }
 
-const rawBase = (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL).trim();
+const rawBase = import.meta.env.PROD
+  ? PRODUCTION_API_BASE_URL
+  : (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL).trim();
 export const API_BASE_URL = normalizeApiBaseUrl(rawBase);
 
 export const TOKEN_KEY = "sevatrack.token";

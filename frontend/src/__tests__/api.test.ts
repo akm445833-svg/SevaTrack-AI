@@ -24,6 +24,16 @@ describe("normalizeApiBaseUrl", () => {
   it("falls back to the local API for a blank value", () => {
     expect(normalizeApiBaseUrl("  ")).toBe("http://127.0.0.1:8000");
   });
+
+  it("always uses the same-origin API in production", () => {
+    expect(normalizeApiBaseUrl("https://api.example.com", true)).toBe("");
+  });
+
+  it("allows a configured API origin for local development", () => {
+    expect(normalizeApiBaseUrl("https://api.example.com", false)).toBe(
+      "https://api.example.com",
+    );
+  });
 });
 
 describe("extractErrorMessage", () => {

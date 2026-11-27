@@ -16,8 +16,9 @@ the API host is reachable but does **not** verify the release described here; do
 modules are live until the correct revision is deployed and both metadata routes pass. No
 production writes, migrations or deployment were performed.
 
-The existing deployment configuration (`render.yaml`, `frontend/vercel.json`,
-`.github/workflows/ci.yml`) is preserved. This document adds the Phase-A requirements for
+The existing deployment configuration (`render.yaml`,
+`.github/workflows/ci.yml`) is preserved; frontend routing and headers now live
+in the root `vercel.json`. This document adds the Phase-A requirements for
 the data-source, healthcare, transport and photo modules.
 
 ---
@@ -27,7 +28,7 @@ the data-source, healthcare, transport and photo modules.
 | Component | Platform | Configuration |
 | --- | --- | --- |
 | Frontend | Vercel service `frontend` | `frontend/`, Vite build, output `dist`, SPA rewrite to `index.html`. |
-| API | Vercel service `backend` | `backend/`, FastAPI entrypoint `index.py`, `requirements.txt`. Migrations are a separate authorised job. |
+| API | Vercel service `sevatrack-ai-api` | `backend/`, FastAPI entrypoint `app.main:app`, `requirements.txt`. Migrations are a separate authorised job. |
 | Database | Neon PostgreSQL | `DATABASE_URL` with TLS (`?sslmode=require`). |
 | Media | S3-compatible bucket (recommended) or local `/tmp` | `STORAGE_BACKEND`, `STORAGE_S3_*`. |
 | Source control | GitHub | Push only after review; CI runs tests/build. |
@@ -305,11 +306,13 @@ labelled `synthetic_demo`/`unverified`. `seed_database.py --reset` refuses to ru
 ## 6. Vercel (single project: frontend + API)
 
 1. Import the repository and leave the **root directory empty**; `vercel.json` declares the
-   `frontend` and `backend` services. Do not set the root to `frontend/` or `backend/`.
+   `frontend` and `sevatrack-ai-api` services. Do not set the root to `frontend/` or `backend/`.
 2. The frontend service builds with Vite and outputs `dist`. The backend service uses
-   `backend/index.py` (FastAPI) and `backend/requirements.txt`.
+   `app.main:app` and `backend/requirements.txt`; `backend/index.py` remains a compatible
+   fallback but is not referenced by the service configuration.
 3. Do **not** set `VITE_API_BASE_URL`: the production bundle calls the same origin, and the
-   top-level rewrite sends `/api/*` and `/health` to the backend.
+   top-level rewrites send `/api`, `/api/*`, `/health`, `/docs`, `/redoc`, and `/openapi.json`
+   to the backend.
 4. Set `CORS_ORIGINS` and `APP_PUBLIC_URL` to the deployment origin.
 5. Set `VITE_GOOGLE_MAPS_API_KEY` to the restricted browser key. It is embedded in the
    bundle; never put SMTP/database/JWT secrets in `VITE_*` variables.
